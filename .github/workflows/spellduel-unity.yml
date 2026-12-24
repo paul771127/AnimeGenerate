@@ -428,8 +428,26 @@ jobs:
           then echo "開發版描述檔：由 App Store Connect API 取得"
           elif [ -n "$PROFILE_DEV" ]; then
             echo "::warning::App Store Connect API 拿不到描述檔（原因見上面），改用 IOS_APPSTORE_PROFILE_DEV_BASE64"
-            check_b64 IOS_APPSTORE_PROFILE_DEV_BASE64 "$PROFILE_DEV"
-            printf '%s' "$PROFILE_DEV" | tr -d ' \t\r\n' | base64 -d > "$S/appstore.mobileprovision"
+            # 貼上時混進別的字元（引號、% 、URL-safe 的 - _ 、少了結尾的 =）：先試著修好再解碼；
+            # 解出來要真的是描述檔（裡面有 plist 與 application-identifier）才用，不然照舊報錯
+            if PROFILE_DEV="$PROFILE_DEV" OUT="$S/appstore.mobileprovision" python3 -I - <<'FIX'
+          import base64, os, re, sys
+          raw = os.environ["PROFILE_DEV"]
+          bad = sorted({f"U+{ord(c):04X}" for c in raw if not re.match(r"[A-Za-z0-9+/=\s]", c)})
+          v = re.sub(r"[^A-Za-z0-9+/]", "", raw.replace("-", "+").replace("_", "/"))
+          v += "=" * (-len(v) % 4)
+          try: data = base64.b64decode(v)
+          except Exception as e: print(f"修不好：{e}；不合法字元 {bad}"); sys.exit(1)
+          if b"<plist" not in data or b"application-identifier" not in data:
+              print(f"解出來不是描述檔（{len(data)} bytes）；不合法字元 {bad}"); sys.exit(1)
+          open(os.environ["OUT"], "wb").write(data)
+          print(f"IOS_APPSTORE_PROFILE_DEV_BASE64：已自動修正後解碼（{len(data)} bytes；原本混進的字元 {bad or '無'}）")
+          FIX
+            then :
+            else
+              check_b64 IOS_APPSTORE_PROFILE_DEV_BASE64 "$PROFILE_DEV"
+              printf '%s' "$PROFILE_DEV" | tr -d ' \t\r\n' | base64 -d > "$S/appstore.mobileprovision"
+            fi
           else echo "::error::App Store Connect API 拿不到開發版描述檔（原因見上面），也沒有設 IOS_APPSTORE_PROFILE_DEV_BASE64"; exit 1
           fi
           unzip -q unsigned/SpellDuel-unsigned.ipa -d "$S/x"

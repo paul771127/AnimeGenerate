@@ -420,6 +420,7 @@ namespace SpellDuel
         // ================================================================ 每幀
         void Update()
         {
+            Diag.Mark = "主程式:更新";
             Tracking.Tick(Time.time);
             hitFlash = Mathf.Max(0f, hitFlash - Time.deltaTime * 2.5f);
             if (mode == Mode.Solo || AreaMode || remoteMode) UpdatePlayArea();
@@ -1410,6 +1411,7 @@ namespace SpellDuel
 
         void OnGUI()
         {
+            Diag.Mark = "主程式:畫面";
             EnsureStyles();
             float W = Screen.width, H = Screen.height, pad = W * 0.03f, lineH = label.fontSize * 1.6f;
             var safe = Screen.safeArea;

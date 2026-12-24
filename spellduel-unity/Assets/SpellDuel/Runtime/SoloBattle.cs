@@ -2601,6 +2601,8 @@ namespace SpellDuel
 
         void Update()
         {
+            Diag.Mark = "戰鬥:開頭";   // 卡住紀錄器（Diag.cs）：卡住時記下跑到哪一段
+            if (Time.frameCount % 30 == 0) Diag.Context = $"{phase} 關卡={(storyStage != null ? storyStage.id : dungeon != null ? dungeon.id : "-")} 準備步驟={readyStep} 地圖={(exploreRun != null)} 第三人稱={ThirdPerson}";
             UpdateWeatherArt();
             GalleryTick();
             if (battle != null) battle.noNaturalRegen = dungeon != null || storyStage != null || exploreRun != null || NetMode && (netDungeon || netStory);   // 副本、故事（含故事探索）：不會自然回血（隊友端也一樣）；無盡模式照舊
@@ -2613,7 +2615,9 @@ namespace SpellDuel
             UpdateTownWalk();
             if (phase != Phase.Fighting && phase != Phase.Over) return;
             if (battle == null) return;
+            Diag.Mark = "戰鬥:玩家位置";
             SyncPlayer(Me);
+            Diag.Mark = "戰鬥:主角模型";
             try { UpdateSelfRig(); } catch (System.Exception e) { Debug.LogException(e); }   // 第三人稱：主角的 3D 角色（SoloBattle.ThirdPerson.cs）；出錯也不能擋住後面的戰鬥準備（使用者回報校正頁卡住）
             TrackMyHits();   // 故事評等：被打中幾次（SoloBattle.StageRating.cs）
             float dt = Mathf.Min(Time.deltaTime, 0.1f);
@@ -2631,14 +2635,17 @@ namespace SpellDuel
             if (full && !chargeWasFull && Me.charging.charge > 0f) { Sfx.Play("charged", 0.8f); Haptics.Play(Haptics.Kind.Light); }
             chargeWasFull = full;
             frozen = phase == Phase.Fighting && (!Tracking.Ok || VoiceCalib.Open && !NetMode);   // 戰鬥中開語音校正：單人時暫停（連線不能停，照常進行）
+            Diag.Mark = "戰鬥:場景";
             UpdateScene();
             if (NetMode) SyncRemote();
             UpdateLock();
-            UpdateReadyCheck();   // 戰鬥準備：站直 → 蹲下 → 站起來（SoloBattle.ReadyCheck.cs）
+            Diag.Mark = "戰鬥:準備步驟";
+            UpdateReadyCheck();
+            Diag.Mark = "戰鬥:準備之後";   // 戰鬥準備：站直 → 蹲下 → 站起來（SoloBattle.ReadyCheck.cs）
             UpdateStoryCoop();    // 故事合作：房主廣播模式、高度以房主為準、每秒傷害／治療、擲骰（SoloBattle.StoryCoop.cs）
             CheckHostAlive();
             UpdateBuffPotions();   // 強化藥劑：開打開始算、時間到扣掉（SoloBattle.Potions.cs）
-            if (InIntro) { UpdateVisuals(); return; }   // 開場：先停幾秒（敵人不動、不能出手）
+            if (InIntro) { Diag.Mark = "戰鬥:開場畫面更新"; UpdateVisuals(); return; }   // 開場：先停幾秒（敵人不動、不能出手）
             if ((bossIntroArea != null || gambleOpen) && phase == Phase.Fighting) { UpdateVisuals(); return; }   // 鬥場賭局選卡中也暫停   // 副本首領房的開場劇情：戰鬥暫停（SoloBattle.DungeonExplore.cs）
             if (scrollAsk && phase == Phase.Fighting && !NetMode) { UpdateVisuals(); return; }   // 回城捲軸的確認視窗：戰鬥暫停
             if (phase == Phase.Fighting && (!frozen || NetMode))   // 雙人：追蹤中斷不暫停（只是暫時不能施法）
@@ -2647,7 +2654,9 @@ namespace SpellDuel
                 else if (bossAi != null) { if (!PotLessonFreeze && !battle.Gallery && !battle.CarpetBoss) bossAi.Update(dt); }   // 使用者回報「空艇打到還會自己血回滿」：以前飛艇／千機迴廊會掉到下面木頭人的分支（血量過半就補滿）   // 天穹飛毯的飛艇：Combat.Carpet.cs 自己控制   // 喝藥水教學中 Boss 也暫停
                 else if (worldAi != null) worldAi.Update(dt);   // 世界 Boss（SoloBattle.WorldBoss.cs）
                 else if (!NetMode) en_FaceMe();
+                Diag.Mark = "戰鬥:戰鬥邏輯";
                 battle.Update(dt);
+                Diag.Mark = "戰鬥:戰鬥邏輯之後";
                 UpdateSwordSage(dt);   // 劍仙：御劍術連射、劍來的長劍（SoloBattle.SwordSage.cs）
                 UpdateGuardFx();       // 格擋、反擊、護盾中：眼前的防禦光盾（SoloBattle.GuardFx.cs）
                 UpdateExercise(dt);   // 運動紀錄：蹲、跳、閃避、移動距離
@@ -2657,8 +2666,11 @@ namespace SpellDuel
                 UpdateBattleTut();   // 1-1／1-2 的戰鬥教學（SoloBattle.BattleTutorial.cs）
                 UpdatePotionLesson();   // 1-2：喝藥水教學（SoloBattle.PotionLesson.cs）
                 if (!frozen) HandleInput();
+                Diag.Mark = "戰鬥:衝刺";
                 UpdateDash(dt); CheckRealRoom();
-                UpdateExplore(dt);   // 故事探索：迷宮、NPC、任務（SoloBattle.Explore.cs）   // 衝刺：按住畫面中間（只有單人故事模式，SoloBattle.Dash.cs）
+                Diag.Mark = "戰鬥:地圖探索";
+                UpdateExplore(dt);
+                Diag.Mark = "戰鬥:地圖探索之後";   // 故事探索：迷宮、NPC、任務（SoloBattle.Explore.cs）   // 衝刺：按住畫面中間（只有單人故事模式，SoloBattle.Dash.cs）
                 UpdateCoatGesture();  // 法師的魔力盾：說完「魔力盾 開／關」比 3
                 UpdateCastGuide();   // 放招的分步驟提示（SoloBattle.CastGuide.cs）
                 SendState();
@@ -4018,6 +4030,7 @@ namespace SpellDuel
 
         public void DrawGUI()
         {
+            Diag.Mark = "戰鬥:畫面";
             DrawGalleryHud();
             DrawSkyHud();   // 天穹飛毯
             DrawEnemySkillHud();   // 敵人招式：後方突襲、跳、蹲（SoloBattle.EnemySkills.cs）：跳／蹲／往哪邊閃（SoloBattle.Carpet.cs）
@@ -4380,7 +4393,9 @@ namespace SpellDuel
             // 被打中：整個畫面閃紅
             if (hitFlash > 0.01f) { GUI.color = new Color(1f, 0f, 0.05f, hitFlash * 0.45f); GUI.DrawTexture(new Rect(0, 0, W, H), Texture2D.whiteTexture); GUI.color = Color.white; }
             DrawDashHud(W, H);
-            DrawExploreHud(W, H);   // 故事探索：目標、任務、小地圖、對話框      // 衝刺中：畫面兩側的速度線
+            Diag.Mark = "戰鬥:地圖畫面";
+            DrawExploreHud(W, H);
+            Diag.Mark = "戰鬥:畫面後段";   // 故事探索：目標、任務、小地圖、對話框      // 衝刺中：畫面兩側的速度線
             DrawTravelFade(W, H);   // 副本走通道：走進黑霧／到站亮起
             DrawDarkVignette(W, H); DrawQuietMeter(W, H);   // 黑暗探索的視野、噤聲潛行的音量計（SoloBattle.MapModes.cs）
             DrawRoomEventHud(W, H);   // 副本特殊地點：任務說明、黑暗、道具血條
