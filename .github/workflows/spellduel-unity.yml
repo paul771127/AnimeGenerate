@@ -46,7 +46,7 @@ jobs:
   android:
     needs: check-license
     if: needs.check-license.outputs.ok == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04   # ubuntu-latest 換成 26.04 之後 Unity 在容器裡當掉（fd < sysconf(_SC_OPEN_MAX) assertion，exit 134）：固定用原本能跑的 24.04
     timeout-minutes: 90
     steps:
       - name: 釋放磁碟空間（Unity 映像檔很大）
@@ -135,7 +135,7 @@ jobs:
   ios-export:
     needs: check-license
     if: needs.check-license.outputs.ok == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04   # 同上：固定 24.04
     timeout-minutes: 90
     steps:
       - name: 釋放磁碟空間（Unity 映像檔很大）
