@@ -10,7 +10,25 @@ namespace SpellDuel
             bool band=style=="band",cap=style=="cap",hood=style=="hood";
             if(!band)
             {
-                b.Turn(Vector3.zero,.99f,main,24,.21f,.546f,.324f,.549f,.46f,.482f,.55f,.353f,.623f,.22f,.656f,0);
+                int shell=b.Mark;
+                b.Turn(Vector3.zero,.99f,main,36,.21f,.546f,.266f,.558f,.324f,.549f,.399f,.524f,.46f,.482f,.51f,.423f,.55f,.353f,.589f,.29f,.623f,.22f,.647f,.112f,.656f,0);
+                b.Tint(shell,(q,c)=>Color.Lerp(c,Ink,.31f*Wash(q.y-.25f,.086f)+.11f*Wash(q.y-.604f,.061f)));
+                b.Turn(Vector3.zero,1,Color.Lerp(main,Ink,.39f),36,.253f,.564f,.314f,.557f);
+                b.Turn(Vector3.zero,1,trim,36,.304f,.561f,.321f,.556f);
+                for(int j=-4;j<=4;j++)
+                {
+                    float a=j*.333f;
+                    b.Oval(V(.563f*Mathf.Sin(a),.279f,.563f*Mathf.Cos(a)),V(.013f,.013f,.013f),Gold,8);
+                }
+                if(!hood&&style!="bonsai"&&style!="mitre")
+                {
+                    for(int j=0;j<6;j++)
+                    {
+                        float a=j*Mathf.PI/3+.524f;
+                        var dir=V(Mathf.Sin(a),0,.99f*Mathf.Cos(a));
+                        b.Sweep(.551f*dir+V(0,.322f,0),.426f*dir+V(0,.624f,0),V(0,.659f,0),.016f,.015f,.009f,Color.Lerp(main,trim,.41f),1,12);
+                    }
+                }
                 if(cap)
                 {
                     b.Oval(V(0,.242f,.372f),V(.489f,.043f,.342f),main,20);
@@ -38,13 +56,17 @@ namespace SpellDuel
                     for(int s=-1;s<=1;s+=2)
                     {
                         b.Oval(V(.498f*s,.074f,0),V(.119f,.198f,.205f),main);
+                        b.Oval(V(.572f*s,.114f,.047f),V(.056f,.137f,.156f),trim);
+                        b.Oval(V(.595f*s,.114f,.047f),V(.046f,.108f,.123f),main);
+                        b.Oval(V(.631f*s,.114f,.047f),V(.025f,.044f,.044f),Gold);
+                        b.Sweep(V(.16f*s,.303f,.49f),V(.259f*s,.449f,.415f),V(.226f*s,.548f,.271f),.026f,.039f,0,trim,.68f);
                         b.Sweep(V(s*.388f,.342f,0),V(s*.685f,.443f,0),V(s*.657f,.609f+tier*.04f,-.09f),.11f,.091f,0,trim);
                     }
                 }
             }
             b.Turn(Vector3.zero,1,trim,24,.201f,.556f,.231f,.568f,.252f,.556f);
             if(band)b.Turn(Vector3.zero,1,main,24,.25f,.555f,.292f,.55f);
-            b.Jewel(V(0,cap?.331f:.245f,.566f),.081f+.009f*tier,band?main:trim);
+            b.Jewel(V(0,cap?.331f:.245f,.566f),.081f+.009f*tier,band?main:Color.Lerp(main,trim,.26f));
             if(tier>=3)for(int s=-1;s<=1;s+=2)
                 b.Sweep(V(s*.062f,.26f,.56f),V(s*.221f,.304f,.55f),V(s*.296f,.405f,.484f),.026f,.046f,0,Gold);
         }
@@ -93,7 +115,13 @@ namespace SpellDuel
                 for(int i=0;i<4;i++)b.Oval(V(0,0,-.31f+.33f*i),V(.051f,.051f,.047f),trim,10);
                 var center=V(0,0,.862f);
                 b.Ring(center,.136f*k,.022f,Gold,true);
-                b.Oval(center,V(.099f,.099f,.11f),trim,14);
+                b.Oval(center,V(.099f,.099f,.11f),trim,18);
+                b.Oval(center+V(-.033f,.083f,.039f),V(.021f,.014f,.025f),Cream,10);
+                for(int sign=-1;sign<=1;sign+=2)
+                {
+                    b.Sweep(V(0,0,.47f),V(.019f*sign,.03f,.642f),V(.153f*sign,0,.769f),.014f,.039f,0,Gold);
+                    b.Oval(center+V(.148f*sign,0,0),V(.026f,.036f,.042f),Cream,12);
+                }
                 for(int i=0;i<8;i++)
                 {
                     float a=Mathf.PI*i/4;
@@ -122,7 +150,13 @@ namespace SpellDuel
                     s==1?Color.Lerp(main,Color.white,.51f):main,.43f,7,8);
             }
             b.Sweep(V(0,.022f,.12f),V(0,.03f,.38f*length),V(0,0,.96f*length),.013f,.021f,0,trim);
-            b.Oval(V(0,0,.123f),V(.069f,.067f,.079f),trim,10);
+            b.Oval(V(0,0,.123f),V(.087f,.074f,.085f),Gold,14);
+            b.Oval(V(0,.016f,.129f),V(.059f,.073f,.063f),trim,14);
+            for(int j=-1;j<=1;j+=2)
+            {
+                b.Sweep(V(0,0,.113f),V(w*1.41f*j,.016f,.137f),V(w*1.14f*j,0,.263f),.021f,.036f,0,Gold);
+                b.Oval(V(w*1.91f*j,.002f,.151f),V(.024f,.029f,.032f),trim,10);
+            }
         }
     }
 }

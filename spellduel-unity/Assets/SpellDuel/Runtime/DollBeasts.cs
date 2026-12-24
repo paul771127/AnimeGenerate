@@ -64,7 +64,18 @@ namespace SpellDuel
         {
             var skin=skull?Cream:spirit?C(0xd9c6ff):coat;
             var pale=Color.Lerp(skin,Cream,.62f);
-            b.Oval(Vector3.zero,V(.477f,.427f,.432f),skin,18);
+            int start=b.Mark;
+            b.Oval(Vector3.zero,V(.477f,.427f,.432f),skin,32);
+            b.Sculpt(start,p=>{
+                float cheeks=Wash(p.y+.117f,.171f);
+                float width=1+(beast?.143f:wing?.106f:.073f)*cheeks-.07f*Mathf.Max(0,p.y);
+                return V(p.x*width,p.y,p.z*(1+.025f*cheeks));
+            });
+            b.Tint(start,(p,c)=>{
+                float blush=Wash(Mathf.Abs(p.x)-.293f,.117f)*Wash(p.y+.125f,.078f)*Mathf.Clamp01(p.z*4);
+                float shadow=Wash(p.y-.23f,.145f)*(fungus||hood||armored||jelly?.45f:.05f)+.19f*Wash(p.y+.418f,.1f);
+                return Color.Lerp(Color.Lerp(c,Ink,shadow),C(0xff7b79),blush*.69f);
+            });
             if(Has("pumpkin"))for(int i=0;i<8;i++){
                 float a=i*Mathf.PI/4;
                 b.Oval(V(.316f*Mathf.Sin(a),0,.26f*Mathf.Cos(a)),V(.206f,.41f,.172f),skin);
@@ -75,11 +86,29 @@ namespace SpellDuel
             {
                 var eye=V(s*.176f,-.012f,z-.013f);
                 var iris=hood||armored?light:Ink;
-                b.Oval(eye,V(.091f,.116f,.048f),iris,14,0,s*18);
+                int eyeBase=b.Mark;
+                b.Oval(eye,V(.091f,.116f,.048f),iris,18,0,s*18);
+                b.Tint(eyeBase,(q,c)=>Color.Lerp(c,hood||armored?Cream:accent,.58f*Wash(q.y+.119f,.045f)));
+                b.Oval(eye+V(.024f,-.024f,.049f),V(.011f,.013f,.008f),Cream,8);
                 b.Oval(eye+V(-.017f,.043f,.042f),V(.026f,.031f,.011f),Color.white,8);
-                b.Oval(eye+V(.018f,-.053f,.039f),V(.027f,.021f,.012f),hood||armored?Cream:accent,8);
+                b.Oval(eye+V(.018f,-.053f,.039f),V(.023f,.013f,.012f),hood||armored?Cream:accent,8);
                 if(!fungus&&!spirit&&!jelly)b.Oval(eye+V(s*.014f,.131f,-.013f),V(.124f,.031f,.038f),armored?accent:Ink,10,21*s,18*s);
-                b.Oval(V(s*.29f,-.137f,z-.099f),V(.071f,.029f,.032f),C(0xff8479),10,0,s*35);
+                if(!armored&&!hood)
+                    for(int i=0;i<2;i++)b.Oval(V(s*(.276f+i*.032f),-.139f+i*.012f,.36f-.019f*i),V(.008f,.014f,.008f),C(0xffcdb1),8,17*s,35*s);
+                if(beast||Has("bat")||horns)
+                {
+                    for(int j=0;j<2;j++)
+                    {
+                        float y=-.081f-j*.099f;
+                        b.Sweep(V(.321f*s,y,.064f),V(.477f*s,y-.063f,.129f),V((.571f-j*.052f)*s,y+.046f,.091f),
+                            .108f,.092f,0,j==0?skin:Color.Lerp(skin,accent,.21f),.68f,8,12);
+                    }
+                }
+                if(horns&&!armored)
+                {
+                    b.Sweep(V(s*.314f,.24f,0),V(s*.395f,.273f,.011f),V(s*.441f,.318f,.009f),.148f,.134f,.107f,accent);
+                    b.Sweep(V(s*.428f,.294f,0),V(s*.448f,.316f,.005f),V(s*.46f,.337f,0),.117f,.119f,.108f,Gold);
+                }
                 if(horns||armored)
                     b.Sweep(V(s*.292f,.226f,0),V(s*.589f,.302f,.015f),V(s*.49f,.592f,-.057f),.137f,.119f,0,armored?Gold:Cream);
                 if(beast||Has("bat"))
@@ -108,12 +137,45 @@ namespace SpellDuel
             }
             if(fungus||jelly)
             {
-                b.Turn(Vector3.zero,.96f,jelly?C(0xb898fc):Cream,20,.131f,.26f,.134f,.548f,.19f,.607f);
-                b.Turn(Vector3.zero,.96f,accent,20,.17f,.61f,.242f,.622f,.392f,.526f,.53f,.369f,.603f,.208f,.622f,0);
-                for(int i=0;i<9;i++)
+                // A tilted, fluted bell with embedded spots, a rolled rim and gills.
+                int capStart=b.Mark;
+                b.Turn(Vector3.zero,.96f,jelly?C(0xb898fc):Cream,56,.102f,.243f,.096f,.446f,.097f,.527f,.124f,.604f,.167f,.641f);
+                for(int i=0;i<24;i++)
                 {
-                    float a=i*2.399f;
-                    b.Oval(V(.456f*Mathf.Sin(a),.423f,.436f*Mathf.Cos(a)),V(.1f,.064f,.098f),Cream,10);
+                    float a=i*Mathf.PI/12;
+                    var dir=V(Mathf.Sin(a),0,.96f*Mathf.Cos(a));
+                    b.Sweep(.414f*dir+V(0,.101f,0),.529f*dir+V(0,.071f,0),.61f*dir+V(0,.146f,0),
+                        .01f,.024f,.009f,jelly?light:C(0xe9b580),1,4,6);
+                }
+                int bell=b.Mark;
+                b.Turn(Vector3.zero,.96f,accent,56,.137f,.602f,.154f,.643f,.192f,.662f,.229f,.66f,
+                    .292f,.628f,.371f,.575f,.452f,.504f,.529f,.406f,.597f,.282f,.64f,.146f,.659f,0);
+                b.Tint(bell,(q,c)=>Color.Lerp(Color.Lerp(c,Ink,.34f*Wash(q.y-.145f,.094f)),Cream,.19f*Wash(q.y-.596f,.135f)));
+                for(int i=0;i<11;i++)
+                {
+                    float a=(i+.27f)*2*Mathf.PI/11;
+                    float y=i%2==0?.422f:.332f;
+                    float r=i%2==0?.522f:.594f;
+                    float w=i%2==0?.101f:.045f;
+                    int spot=b.Mark;
+                    b.Oval(V(r*Mathf.Sin(a),y,.96f*r*Mathf.Cos(a)),V(w,w,.029f),Cream,16,0,a*57.29578f);
+                    b.Sculpt(spot,q=>{
+                        float dy=q.y-y,offset=dy*(i%2==0?.91f:.72f)+dy*dy*1.23f;
+                        return q-V(Mathf.Sin(a)*offset,0,.96f*Mathf.Cos(a)*offset);
+                    });
+                    b.Oval(V(.342f*Mathf.Sin(a+.15f),.544f,.328f*Mathf.Cos(a+.15f)),V(.039f,.036f,.037f),Cream,10);
+                }
+                b.Sculpt(capStart,q=>{
+                    float a=Mathf.Atan2(q.x,q.z);
+                    float r=1+.016f*Mathf.Sin(7*a)*Wash(q.y-.17f,.139f);
+                    return V(r*q.x+.107f*q.y,q.y+.067f*q.x+.031f*Mathf.Sin(7*a+.64f)*Wash(q.y-.15f,.114f),r*q.z);
+                });
+                if(fungus)
+                {
+                    b.Sweep(V(.058f,.605f,0),V(.028f,.731f,0),V(.105f,.829f,-.01f),.03f,.02f,.007f,C(0x347752));
+                    b.Sweep(V(.057f,.704f,0),V(-.068f,.867f,.053f),V(-.245f,.801f,.032f),.017f,.165f,0,C(0x73bc42),.42f);
+                    b.Sweep(V(.057f,.717f,0),V(.139f,.856f,0),V(.248f,.84f,.026f),.013f,.107f,0,C(0xafda42),.46f);
+                    b.Sweep(V(.057f,.704f,.02f),V(-.067f,.817f,.085f),V(-.2f,.805f,.058f),.013f,.008f,0,C(0xc6e658));
                 }
             }
             else if(plant||flower)
@@ -140,6 +202,32 @@ namespace SpellDuel
             }
             else if(horns||Has("bomb")||Has("pumpkin"))
                 b.Sweep(V(0,.298f,0),V(-.115f,.54f,0),V(.11f,.708f,0),.166f,.131f,0,Has("pumpkin")?accent:light);
+            if(Has("bat")||horns||beast)
+            {
+                for(int i=-1;i<=1;i++)
+                    b.Lock(V(.092f*i,.322f,.058f),V(.178f*i+.08f,.544f-.048f*Mathf.Abs(i),.155f),
+                        V(.175f*i-.06f,.317f-.048f*Mathf.Abs(i),.327f),.089f,Color.Lerp(skin,accent,.27f),.3f*i);
+            }
+            if(armored||hood)
+            {
+                var rim=armored?Gold:Color.Lerp(coat,accent,.62f);
+                for(int s=-1;s<=1;s+=2)
+                {
+                    b.Sweep(V(0,.159f,.475f),V(.276f*s,.203f,.461f),V(.435f*s,.174f,.198f),.021f,.031f,.017f,rim);
+                    b.Sweep(V(.367f*s,.155f,.296f),V(.504f*s,-.112f,.227f),V(.259f*s,-.327f,.237f),
+                        .05f,.102f,.019f,armored?accent:coat);
+                    b.Oval(V(.404f*s,.056f,.283f),V(.028f,.028f,.025f),rim,10);
+                }
+            }
+            if(fish)
+            {
+                for(int s=-1;s<=1;s+=2)
+                {
+                    b.Sweep(V(s*.387f,-.098f,.046f),V(s*.61f,-.04f,.066f),V(s*.61f,.116f,-.107f),.074f,.125f,0,accent,.48f);
+                    for(int j=0;j<3;j++)b.Oval(V(s*(.49f-.008f*j),-.079f+j*.054f,.106f),
+                        V(.014f,.013f+j*.004f,.037f),light,10);
+                }
+            }
             if(fish||Has("lizard"))
                 for(int j=-2;j<=2;j++)b.Oval(V(0,.383f-j*j*.045f,j*.132f),V(.038f,.121f,.074f),accent,8);
             if(Has("elite")&&!armored)b.Jewel(V(0,.261f,.416f),.092f,light);
@@ -197,7 +285,7 @@ namespace SpellDuel
         {
             if(beast||fish)
             {
-                b.Oval(V(0,.015f,-.147f),V(.401f,.342f,.535f),coat,14);
+                b.Oval(V(0,.015f,-.147f),V(.401f,.342f,.535f),coat,24);
                 b.Sweep(V(0,0,-.51f),V(0,.113f,-.942f),V(0,.479f,-.913f),.113f,.18f,0,accent);
                 if(fish||Has("lizard"))b.Oval(V(0,.147f,-.787f),V(.072f,.321f,.193f),light,10);
                 if(Has("rootbeast")||Has("charger"))for(int i=0;i<3;i++)
@@ -213,10 +301,30 @@ namespace SpellDuel
             }
             else
             {
-                b.Turn(Vector3.zero,.92f,coat,16,-.259f,0,-.238f,.226f,-.165f,.324f,.077f,.361f,.242f,.246f,.268f,0);
-                b.Oval(V(0,-.081f,.26f),V(.206f,.145f,.104f),Color.Lerp(coat,Cream,.5f));
+                b.Turn(Vector3.zero,.92f,coat,32,-.259f,0,-.253f,.144f,-.228f,.24f,-.174f,.312f,-.089f,.355f,.015f,.362f,.077f,.35f,.242f,.246f,.268f,0);
+                if(fungus||plant)
+                    for(int i=-3;i<=3;i++)
+                    {
+                        float a=i*.513f;
+                        var dir=V(Mathf.Sin(a),0,Mathf.Cos(a));
+                        b.Sweep(dir*.194f+V(0,.151f,0),dir*.388f+V(0,.087f,0),dir*.393f+V(.022f,-.087f+.039f*(i%2),0),
+                            .064f,.145f,0,i%2==0?C(0x429354):C(0x87be41),.57f);
+                    }
+                if(!armored&&!hood&&!wing)b.Oval(V(0,-.081f,.26f),V(.206f,.145f,.104f),Color.Lerp(coat,Cream,.5f));
                 b.Turn(Vector3.zero,.92f,Has("arena")?C(0x484359):accent,16,.057f,.376f,.143f,.369f,.19f,.293f);
                 b.Jewel(V(0,.092f,.346f),.079f,Has("arena")?Ink:light);
+                if(armored||hood)
+                {
+                    b.Turn(Vector3.zero,.964f,coat,28,-.231f,.313f,-.199f,.342f,-.114f,.365f,.08f,.369f);
+                    b.Turn(Vector3.zero,.978f,accent,28,-.22f,.33f,-.196f,.35f);
+                    for(int sign=-1;sign<=1;sign+=2)
+                    {
+                        b.Sweep(V(.268f*sign,.119f,.223f),V(.14f*sign,-.081f,.389f),V(0,-.213f,.343f),
+                            .04f,.028f,.01f,accent,.6f);
+                        b.Oval(V(.159f*sign,-.062f,.324f),V(.021f,.021f,.018f),Gold,10);
+                    }
+                    b.Jewel(V(0,-.032f,.374f),.049f,light);
+                }
                 if(Has("arena"))for(int i=0;i<3;i++)b.Ring(V(-.145f,-.071f*i,.336f),.044f,.012f,C(0x656280),false,8);
                 if(Has("drum"))
                 {
@@ -240,6 +348,9 @@ namespace SpellDuel
                 if(Has("eel")){
                     b.Sweep(Vector3.zero,V(.194f*s,-.055f,0),V(.194f*s,-.307f,-.282f),.089f,.17f,0,accent,.36f);
                 }
+                else if(Has("bat")||Has("gargoyle")){
+                    b.Wing(s,coat,accent);
+                }
                 else if(wing||fish){
                     for(int i=0;i<3;i++)
                         b.Sweep(Vector3.zero,V(.255f*s,.357f-.164f*i,0),V(((fish?.393f:.56f)-.087f*i)*s,.236f-.19f*i,-.161f),.13f,.169f,0,i%2==0?accent:coat,.4f);
@@ -252,6 +363,10 @@ namespace SpellDuel
                 else{
                     b.Oval(V(s*.071f,-.106f,.082f),V(.127f,.198f,.145f),coat,12,s*21);
                     b.Oval(V(s*.132f,-.243f,.148f),V(.132f,.137f,.134f),accent);
+                    b.Oval(V(s*.045f,-.224f,.218f),V(.069f,.07f,.068f),accent);
+                    for(int i=-1;i<=1;i++)
+                        b.Oval(V(s*(.137f+.056f*i),-.268f,.236f-.016f*i*i),V(.041f,.06f,.046f),accent,10);
+                    if(armored||horns)b.Turn(V(s*.117f,-.142f,.13f),1,Gold,16,-.019f,.139f,.021f,.142f);
                 }
             });
             if(!wing&&!beast&&!jelly&&!crab&&!fish)
@@ -299,7 +414,12 @@ namespace SpellDuel
             var t=Node(root,"Step",V(s*.181f,-.115f,beast?(back?-.447f:.168f):0));
             Part(t,id+" foot",b=>{
                 b.Oval(V(0,-.118f,0),V(.107f,.167f,.119f),coat,10);
-                b.Oval(V(0,beast?-.194f:-.285f,.046f),V(.153f,.11f,.189f),plant?accent:Ink,12);
+                float y=beast?-.194f:-.285f;
+                var shoe=plant?accent:fungus?Hide:Color.Lerp(coat,Ink,.64f);
+                b.Oval(V(0,y,.046f),V(.153f,.11f,.189f),shoe,18);
+                if(beast||horns)
+                    for(int i=-1;i<=1;i++)b.Oval(V(.072f*i,y-.026f,.21f-.024f*i*i),V(.036f,.039f,.057f),Cream,10);
+                else b.Turn(V(0,y+.089f,0),1,accent,16,-.017f,.137f,.019f,.136f,.04f,.118f);
             });
             return t;
         }
