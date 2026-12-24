@@ -1,0 +1,49 @@
+name: SpellDuel doll shots (3D chibi cast renders)
+
+# 只拍新的 3D Q 版人偶的總覽圖（職業、進階職業、裝備、NPC、敵人），不跑舊美術的比對檢查
+on:
+  push:
+    paths:
+      - 'spellduel-unity/Assets/SpellDuel/Editor/Snapshot.Dolls.cs'
+      - 'spellduel-unity/Assets/SpellDuel/Runtime/Doll*.cs'
+      - '.github/workflows/spellduel-doll-shots.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: spellduel-doll-shots-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  dolls:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: jlumbroso/free-disk-space@v1.3.1
+        with:
+          tool-cache: false
+          android: true
+          dotnet: true
+          haskell: true
+          large-packages: false
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: spellduel-unity/Library
+          key: Library-Android-${{ hashFiles('spellduel-unity/Packages/manifest.json', 'spellduel-unity/ProjectSettings/ProjectVersion.txt') }}
+          restore-keys: Library-Android-
+      - uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          projectPath: spellduel-unity
+          targetPlatform: Android
+          buildName: SpellDuel
+          buildMethod: SpellDuel.EditorTools.Snapshot.RenderDolls
+          allowDirtyBuild: true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: SpellDuel-doll-shots
+          path: spellduel-unity/snapshots/dolls_*.png
