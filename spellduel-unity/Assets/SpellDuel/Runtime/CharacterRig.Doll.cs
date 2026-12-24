@@ -42,11 +42,22 @@ namespace SpellDuel
             DollMesh.Part(cape,id+" mantle",b=>{
                 float length=robe?1.03f:id=="assassin"||id=="ninja"?.44f:.736f;
                 Color cloth=id=="assassin"?C(0xa61c3f):id=="paladin"||id=="priest"?dark:fabric;
-                b.Turn(V(0,0,-.067f),.248f,cloth,16,-length,0,-length,.35f,-.24f,.284f,0,.255f,.046f,0);
-                b.Turn(V(0,0,-.067f),.255f,edging,16,-length+.028f,.35f,-length+.054f,.35f);
+                int clothStart=b.Mark;
+                b.Turn(V(0,0,-.067f),.248f,cloth,56,-length,0,-length,.394f,-length+.097f,.363f,-.24f,.284f,0,.255f,.046f,0);
+                b.Tint(clothStart,(p,c)=>Color.Lerp(c,Ink,.2f+.16f*Mathf.Cos(32*p.x)+.12f*Wash(p.y,.142f)));
+                b.Turn(V(0,0,-.067f),.256f,edging,56,-length+.021f,.392f,-length+.046f,.382f);
+                b.Turn(V(0,0,-.067f),.258f,edging,56,-length+.065f,.376f,-length+.073f,.374f);
+                b.Sculpt(clothStart,p=>{
+                    float t=Mathf.Clamp01(-p.y/length);
+                    return V(p.x,p.y-.024f*t*t*(1+Mathf.Cos(28*p.x)),
+                        p.z-.142f*t*t+.034f*t*Mathf.Sin(32*p.x+.43f*t));
+                });
                 for(int s=-1;s<=1;s+=2)
-                    b.Sweep(V(.19f*s,-.054f,-.126f),V(.097f*s,-.224f,-.145f),V(0,-.273f,-.151f),.012f,.016f,.008f,edging);
-                b.Oval(V(0,-.262f,-.147f),V(.042f,.062f,.018f),edging,8);
+                {
+                    b.Sweep(V(.19f*s,-.054f,-.126f),V(.097f*s,-.224f,-.185f),V(0,-.273f,-.207f),.012f,.016f,.008f,edging);
+                    b.Sweep(V(0,-.253f,-.192f),V(.034f*s,-.172f,-.187f),V(.131f*s,-.133f,-.176f),.013f,.036f,0,edging,.38f);
+                }
+                b.Oval(V(0,-.262f,-.196f),V(.042f,.062f,.023f),edging,12);
             });
             foreach(int s in new[]{-1,1})
             {
@@ -56,11 +67,20 @@ namespace SpellDuel
                     b.Oval(V(0,-.13f,0),V(.119f,.196f,.12f),dark);
                     b.Turn(Vector3.zero,1,armored?plate:fabric,14,-.166f,.141f,-.06f,.156f,.035f,.128f,.095f,.065f,.107f,0);
                     b.Turn(Vector3.zero,1,edging,14,-.174f,.143f,-.149f,.149f);
-                    if(armored)b.Turn(Vector3.zero,1,edging,14,-.073f,.159f,-.053f,.159f);
+                    if(armored)
+                    {
+                        b.Turn(Vector3.zero,1,edging,24,-.081f,.158f,-.062f,.169f,-.049f,.163f);
+                        b.Turn(Vector3.zero,1,plate,24,-.056f,.165f,-.021f,.164f,.039f,.137f,.093f,.081f,.113f,0);
+                        b.Jewel(V(0,-.025f,.158f),.036f,dark);
+                    }
+                    else b.Turn(Vector3.zero,1,dark,20,-.137f,.149f,-.117f,.154f);
+                    for(int j=-1;j<=1;j+=2)b.Oval(V(.11f*j,-.113f,.103f),V(.014f,.014f,.012f),edging,10);
                 });
                 DollMesh.Part(elbow,id+" bracer",b=>{
                     b.Oval(V(0,-.112f,0),V(.101f,.165f,.102f),armored?plate:fabric);
-                    b.Turn(Vector3.zero,1,edging,12,-.219f,.107f,-.179f,.113f);
+                    b.Turn(Vector3.zero,1,dark,16,-.205f,.117f,-.131f,.114f,-.099f,.103f);
+                    b.Turn(Vector3.zero,1,edging,12,-.219f,.11f,-.179f,.119f);
+                    b.Turn(Vector3.zero,1,edging,12,-.145f,.116f,-.133f,.117f);
                 });
                 DollMesh.Part(s<0?handL:handR,"Glove "+s,b=>{
                     b.Oval(V(0,-.044f,0),V(.105f,.115f,.102f),Hide);

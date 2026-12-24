@@ -31,11 +31,13 @@ Shader "SpellDuel/Enamel"
                 half3 n=normalize(i.n), view=normalize(i.view);
                 half3 light=normalize(half3(-.42,.83,.24)+view*.48);
                 half d=dot(n,light);
-                half3 fill=lerp(half3(.65,.61,.73),half3(1.02,1,.95),smoothstep(-.17,.19,d));
-                fill*=.92+.12*saturate(d);
+                half3 fill=lerp(half3(.72,.665,.795),half3(1.02,1,.965),smoothstep(-.33,.32,d));
+                // A small warm bounce softens the underside of cheeks and cloth folds.
+                fill*=.92+.115*saturate(d);
+                fill+=half3(.102,.066,.041)*saturate(-n.y);
                 half rim=1-saturate(dot(n,view));
                 half shine=pow(saturate(dot(n,normalize(light+view))),28);
-                half3 paint=i.paint*fill + half3(1,.9,.72)*(.105*shine+.16*rim*rim*saturate(n.y+.45));
+                half3 paint=i.paint*fill + half3(1,.9,.72)*(.078*shine+.21*rim*rim*saturate(n.y+.54));
                 paint=paint*_Color.rgb+_Glow.rgb*_Glow.a;
                 #ifndef UNITY_COLORSPACE_GAMMA
                     paint=GammaToLinearSpace(paint);
