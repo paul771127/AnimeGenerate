@@ -14,6 +14,7 @@ namespace SpellDuel
         {
             public int rarity;      // −1＝空欄位；0 普通 … 4 傳說
             public string set;      // 套裝 id（Economy.Sets）；空＝不是套裝
+            public string shape;  // Optional bounded visual id, independent of affixes and item uid.
             public string special;  // 特殊裝備配方 id（Blueprints.cs）；空＝不是（外型另外畫：搶眼、kuso）
             public bool Has => rarity >= 0;
         }
@@ -25,12 +26,34 @@ namespace SpellDuel
 
         public Piece this[Slot s] => pieces[(int)s];
 
+        // Preserve the order of these codes for peers. The original three fields are still accepted.
+        static readonly string[] Names={"長劍","大劍","長弓","十字弩","法杖","魔導書","雙匕首","短刃","權杖","聖典","頭盔","皮帽","兜帽","頭環"};
+        static readonly string[] Shapes={"sword","great","bow","crossbow","staff","book","dagger","knife","sun","scripture","helm","cap","hood","band"};
+        static string Shape(Item it,int slot)
+        {
+            if(it.name==null||!string.IsNullOrEmpty(it.special))return "";
+            int start=slot==(int)Slot.Head?10:0,end=slot==(int)Slot.Head?14:slot==(int)Slot.Weapon?10:0;
+            for(int i=start;i<end;i++)if(it.name.EndsWith(Names[i],StringComparison.Ordinal))return Shapes[i];
+            return "";
+        }
+        internal bool Matches(Item[] worn)
+        {
+            for(int i=0;i<Slots;i++)
+            {
+                var it=worn!=null&&i<worn.Length?worn[i]:null;
+                var p=pieces[i];
+                if(it==null){if(p.Has)return false;continue;}
+                if(p.rarity!=Mathf.Clamp(it.rarity,0,5)||p.set!=(it.setId??"")||p.special!=(it.special??"")||p.shape!=Shape(it,i))return false;
+            }
+            return true;
+        }
+
         public static GearLook Of(Item[] equipped)
         {
             var g = new GearLook();
             if (equipped == null) return g;
             for (int i = 0; i < Slots && i < equipped.Length; i++)
-                if (equipped[i] != null) g.pieces[i] = new Piece { rarity = Mathf.Clamp(equipped[i].rarity, 0, 5), set = equipped[i].setId ?? "", special = equipped[i].special ?? "" };
+                if (equipped[i] != null) g.pieces[i] = new Piece { rarity = Mathf.Clamp(equipped[i].rarity, 0, 5), set = equipped[i].setId ?? "", special = equipped[i].special ?? "", shape = Shape(equipped[i],i) };
             return g;
         }
 
@@ -95,7 +118,14 @@ namespace SpellDuel
         public string Encode()
         {
             var parts = new string[Slots];
-            for (int i = 0; i < Slots; i++) parts[i] = pieces[i].Has ? pieces[i].rarity + ":" + pieces[i].set + (string.IsNullOrEmpty(pieces[i].special) ? "" : ":" + pieces[i].special) : "";
+            for(int i=0;i<Slots;i++)
+            {
+                var p=pieces[i];
+                if(!p.Has){parts[i]="";continue;}
+                parts[i]=p.rarity+":"+p.set;
+                if(!string.IsNullOrEmpty(p.special)||!string.IsNullOrEmpty(p.shape))parts[i]+=":"+p.special;
+                if(!string.IsNullOrEmpty(p.shape))parts[i]+=":"+p.shape;
+            }
             return string.Join("/", parts);
         }
 
@@ -112,9 +142,17 @@ namespace SpellDuel
                 if (!int.TryParse(r, out var rarity) || rarity < 0) continue;
                 string set = c >= 0 ? parts[i].Substring(c + 1) : "", special = "";
                 int c2 = set.IndexOf(':'); if (c2 >= 0) { special = set.Substring(c2 + 1); set = set.Substring(0, c2); }   // 第三段：特殊裝備
+                string shape="";
+                int c3=special.IndexOf(':');
+                if(c3>=0)
+                {
+                    int k=Array.IndexOf(Shapes,special.Substring(c3+1));
+                    special=special.Substring(0,c3);
+                    if(k>=0 && (i==(int)Slot.Weapon && k<10 || i==(int)Slot.Head && k>=10))shape=Shapes[k];
+                }
                 if (Economy.SetOf(set) == null) set = "";
                 if (Blueprints.Get(special) == null) special = "";
-                g.pieces[i] = new Piece { rarity = Mathf.Clamp(rarity, 0, 5), set = set, special = special };
+                g.pieces[i] = new Piece { rarity = Mathf.Clamp(rarity, 0, 5), set = set, special = special, shape = shape };
             }
             return g;
         }

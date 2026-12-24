@@ -18,24 +18,28 @@ namespace SpellDuel
     SkyArt.Oval(body,"Ceramic belly",Vector3.zero,new Vector3(.65f,.55f,.48f),SkyArt.Cream);SkyArt.Ring(body,"Floating gyroscope",.42f,c,.065f);
     head=SkyArt.Oval(body,"Pilot core",new Vector3(0,.35f,.05f),new Vector3(.32f,.32f,.3f),c);
     for(int i=0;i<3;i++){var t=SkyArt.Node(body,"Rotor leaf "+i,Vector3.zero);t.localRotation=Quaternion.Euler(0,i*120,0);SkyArt.Sail(t,"Jade rotor",new Vector3(0,.05f,.23f),new Vector3(.3f,.4f,.3f),c).localRotation=Quaternion.Euler(70,0,0);}
-    armL=Arm(-1,c);armR=Arm(1,c);return;
+    DollMasks.Fit(body,5,new Vector3(0,.39f,.089f),.473f);
+   armL=Arm(-1,c);armR=Arm(1,c);return;
    }
    SkyArt.Oval(body,"Tailored vest",Vector3.zero,new Vector3(.43f,.5f,.3f),c);
    SkyArt.Oval(body,"Ivory inset",new Vector3(.04f,.02f,.14f),new Vector3(.23f,.37f,.04f),SkyArt.Cream);
    SkyArt.Rod(body,"Diagonal fastening",new Vector3(-.17f,-.1f,.15f),new Vector3(.13f,.19f,.15f),.05f,SkyArt.Ink);
    SkyArt.Oval(body,"Brass buckle",new Vector3(0,-.18f,.17f),new Vector3(.10f,.07f,.035f),SkyArt.Gold);
    head=SkyArt.Node(body,"Head",new Vector3(0,.39f,0));
-   SkyArt.Oval(head,"Sculpted mask",Vector3.zero,new Vector3(.27f,.31f,.25f),new Color(.95f,.76f,.55f));
-   SkyArt.Oval(head,"Wind hood",new Vector3(0,.09f,-.025f),new Vector3(.31f,.21f,.29f),c);
-   for(int side=-1;side<=1;side+=2){SkyArt.Oval(head,"Eye white",new Vector3(side*.065f,.015f,.116f),new Vector3(.065f,.038f,.023f),SkyArt.Cream);SkyArt.Oval(head,"Eye pupil",new Vector3(side*.065f,.015f,.13f),new Vector3(.025f,.03f,.012f),SkyArt.Ink);SkyArt.Rod(head,"Brow",new Vector3(side*.04f,.05f,.13f),new Vector3(side*.10f,.06f,.11f),.014f,SkyArt.Ink);}
-   SkyArt.Oval(head,"Nose",new Vector3(0,-.035f,.13f),new Vector3(.035f,.05f,.045f),new Color(.9f,.65f,.46f));
-   SkyArt.Rod(head,"Mouth",new Vector3(-.03f,-.08f,.115f),new Vector3(.03f,-.077f,.115f),.008f,SkyArt.Ink);
+   head.localScale=Vector3.one*.516f;
+   head.localPosition=new Vector3(0,.445f,0);
+   DollMesh.Part(head,"Airship pilot "+Kind,b=>{
+       DollPeople.Face(b,DollMesh.Ink,DollPeople.Peach);
+       DollPeople.Hair(b,DollMesh.Ink,true,false);
+       DollEquipment.Hat(b,Kind==4?"helm":Kind==0?"cap":"hood",c,DollMesh.Gold,Kind);
+   });
+   DollMesh.Part(DollMesh.Node(head,"Gaze",new Vector3(0,-.073f,0)),"Pilot eyes",b=>DollPeople.Eyes(b,DollMesh.Gold));
    armL=Arm(-1,c);armR=Arm(1,c);legL=Leg(-1);legR=Leg(1);
    cloth=SkyArt.Sail(body,"Wind coat tail",new Vector3(0,-.18f,-.14f),new Vector3(Kind==4?.65f:.42f,Kind==4?.7f:.4f,1),c);cloth.localRotation=Quaternion.Euler(165,0,0);
-   if(Kind==0){SkyArt.Oval(head,"Flat kite cap",new Vector3(.03f,.15f,0),new Vector3(.43f,.10f,.34f),SkyArt.Cream);SkyArt.Sail(armR,"Curved dagger",new Vector3(0,-.38f,.06f),new Vector3(.13f,.38f,1),SkyArt.Cream).localRotation=Quaternion.Euler(0,0,180);}
+   if(Kind==0){SkyArt.Sail(armR,"Curved dagger",new Vector3(0,-.38f,.06f),new Vector3(.13f,.38f,1),SkyArt.Cream).localRotation=Quaternion.Euler(0,0,180);}
    if(Kind==1){SkyArt.Rod(armR,"Spear shaft",new Vector3(0,-.7f,0),new Vector3(0,.5f,0),.035f,SkyArt.Gold);SkyArt.Sail(armR,"Feather spear tip",new Vector3(0,.5f,0),new Vector3(.16f,.32f,1),SkyArt.Cream);for(int i=0;i<3;i++)SkyArt.Oval(body,"Feather pauldron",new Vector3(-.24f-i*.04f,.2f,-i*.035f),new Vector3(.15f,.3f,.07f),SkyArt.Cream,true).localRotation=Quaternion.Euler(0,0,40);}
-   if(Kind==2){SkyArt.Rod(armR,"Blowpipe",new Vector3(0,-.3f,0),new Vector3(0,-.3f,.45f),.06f,SkyArt.Gold);for(int side=-1;side<=1;side+=2)SkyArt.Oval(head,"Flight goggle",new Vector3(side*.07f,.05f,.13f),new Vector3(.10f,.07f,.025f),new Color(.25f,.8f,.9f));}
-   if(Kind==4){SkyArt.Oval(head,"Captain bicorne",new Vector3(0,.17f,0),new Vector3(.58f,.21f,.3f),c);SkyArt.Sail(head,"Hat pennant",new Vector3(.1f,.22f,0),new Vector3(.13f,.3f,1),SkyArt.Cream);SkyArt.Rod(armR,"Hook hilt",new Vector3(0,-.32f,0),new Vector3(0,-.53f,0),.07f,SkyArt.Gold);var hook=SkyArt.Ring(armR,"Open hook blade",.13f,SkyArt.Cream,.045f,24);hook.loop=false;hook.positionCount=18;hook.transform.localPosition=new Vector3(0,-.62f,0);hook.transform.localRotation=Quaternion.Euler(90,0,0);}
+   if(Kind==2){SkyArt.Rod(armR,"Blowpipe",new Vector3(0,-.3f,0),new Vector3(0,-.3f,.45f),.06f,SkyArt.Gold);for(int side=-1;side<=1;side+=2)SkyArt.Oval(head,"Flight goggle",new Vector3(side*.162f,.205f,.554f),new Vector3(.23f,.15f,.067f),new Color(.25f,.8f,.9f));}
+   if(Kind==4){SkyArt.Oval(head,"Captain bicorne",new Vector3(0,.491f,0),new Vector3(1.46f,.47f,.93f),c);SkyArt.Sail(head,"Hat pennant",new Vector3(.1f,.69f,0),new Vector3(.13f,.3f,1),SkyArt.Cream);SkyArt.Rod(armR,"Hook hilt",new Vector3(0,-.32f,0),new Vector3(0,-.53f,0),.07f,SkyArt.Gold);var hook=SkyArt.Ring(armR,"Open hook blade",.13f,SkyArt.Cream,.045f,24);hook.loop=false;hook.positionCount=18;hook.transform.localPosition=new Vector3(0,-.62f,0);hook.transform.localRotation=Quaternion.Euler(90,0,0);}
   }
   Transform Arm(int side,Color c)
   {var a=SkyArt.Node(body,"Shoulder "+side,new Vector3(side*(Kind==3?.4f:.23f),.17f,0));SkyArt.Rod(a,"Sloped sleeve",Vector3.zero,new Vector3(side*.055f,-.22f,.02f),.15f,c);SkyArt.Rod(a,"Forearm",new Vector3(side*.055f,-.22f,.02f),new Vector3(side*.06f,-.36f,.06f),.095f,SkyArt.Cream);SkyArt.Oval(a,Kind==3?"Counterweight fist":"Gloved hand",new Vector3(side*.06f,-.36f,.06f),Vector3.one*(Kind==3?.24f:.12f),SkyArt.Gold);return a;}

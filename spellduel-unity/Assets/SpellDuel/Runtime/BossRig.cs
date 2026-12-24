@@ -514,6 +514,11 @@ namespace SpellDuel
             if (Theme == 2) BuildKraken(); else if (Theme == 1) BuildTreant(); else BuildGolem();
 
             if(Theme<=2){BuildStoryCrystal();BuildReferenceAppearance();}
+            // Register with the original crumble/restore list before capturing its rest pose.
+            var mask=Theme==2
+                ? DollMasks.Fit(mantle,2,new Vector3(0,-.19f,.493f),1.04f)
+                : DollMasks.Fit(head,Theme,new Vector3(0,.12f,.174f),Theme==1?1.09f:.98f);
+            partList.Add(mask.transform);
             rends = GetComponentsInChildren<Renderer>(true);
 
             parts = partList.ToArray();

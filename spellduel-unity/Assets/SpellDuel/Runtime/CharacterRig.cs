@@ -465,12 +465,12 @@ namespace SpellDuel
             var posture=Pivot("PersonaStance",body,new Vector3(0,.85f,0));
             posture.localRotation=Quaternion.Euler(facePersona.Lean,0,facePersona.Roll*.12f);
             spine = Pivot("Spine", posture, Vector3.zero);
-            PlayerClassArt.Add(spine,advancedId??classId,"neck");
+
 
             // ---- 頭（脖子樞紐 → 頭中心）
             neck = Pivot("Neck", spine, new Vector3(0f, 0.57f, 0f));
             head = Pivot("Head", neck, new Vector3(0f, 0.14f, 0f));
-            BuildFace();
+
 
             // ---- 手臂（肩 → 肘 → 手腕）
             shL = ArmChain("L", -1f, sw, out elL, out handL);
@@ -485,22 +485,57 @@ namespace SpellDuel
             castL = castR = new Arm(-85f, 0f, 0f, 60f);
             castMaskL = 0f; castMaskR = 1f;
 
+            // Preserve the class-specific casting and off-hand timing on the new skeleton.
             switch (id)
             {
-                case "mage": BuildMage(); break;
-                case "archer": BuildArcher(); break;
-                case "assassin": BuildAssassin(); break;
-                case "priest": BuildPriest(); break;
-                case "novice": BuildNovice(); break;
-                default: BuildSwordsman(); break;
+                case "mage":
+                    baseR = new Arm(-10f, 6f, -80f, 0f); swingR = 0.35f;
+                    chargeR = new Arm(-70f, 5f, -20f, 0f);
+                    chargeL = new Arm(-75f, -5f, -30f, 0f);
+                    castR = new Arm(-95f, 0f, -5f, 60f);
+                    legAmpScale = 0.6f;
+                    break;
+                case "archer":
+                    baseL = new Arm(-15f, 8f, -60f, 0f); swingL = 0.5f;
+                    chargeL = new Arm(-88f, 0f, 0f, 0f);
+                    chargeR = new Arm(-85f, -25f, -120f, 0f);
+                    castL = chargeL; castR = new Arm(-40f, 30f, -30f, 0f);
+                    castMaskL = 1f; castMaskR = 1f;
+                    break;
+                case "assassin":
+                    baseL = baseR = new Arm(-25f, 10f, -60f, 20f);
+                    chargeL = chargeR = new Arm(-40f, 20f, -105f, 10f);
+                    castR = new Arm(-90f, -5f, 0f, 85f);
+                    castL = new Arm(-60f, 10f, -40f, 20f);
+                    castMaskL = 1f; castMaskR = 1f;
+                    swingL = swingR = 0.6f;
+                    break;
+                case "novice":
+                    baseR=new Arm(5f,13f,-27f,-5f);baseL=new Arm(-5f,15f,-23f,4f);
+                    swingR=.44f;swingL=.72f;
+                    chargeR=baseR;chargeL=new Arm(-105f,28f,-86f,-10f);
+                    castR=baseR;castL=new Arm(-66f,-18f,-12f,38f);
+                    castMaskL=1f;castMaskR=.15f; // Throw with the free hand; keep the branch gripped in the right.
+                    guardL=new Arm(-55f,-12f,-70f,0f);guardR=new Arm(-42f,17f,-62f,0f);
+                    break;
+                case "swordsman":
+                    baseR = new Arm(-10f, 8f, -40f, 0f); swingR = 0.6f;
+                    baseL = new Arm(-10f, 10f, -45f, 0f); swingL = 0.4f;
+                    guardL = new Arm(-70f, -25f, -60f, 0f); guardR = baseR;
+                    chargeR = new Arm(-150f, 10f, -30f, 0f);
+                    chargeL = new Arm(-30f, 10f, -50f, 0f);
+                    castR = new Arm(-45f, -10f, 0f, 45f);
+                    break;
+                case "priest":
+                    baseR = new Arm(-10f, 6f, -80f, 0f); swingR = 0.35f;
+                    baseL = new Arm(-5f, 8f, -25f, 0f); swingL = 0.6f;
+                    chargeR = new Arm(-80f, 4f, -12f, 0f);
+                    chargeL = new Arm(-35f, -25f, -110f, 0f);
+                    castR = new Arm(-105f, 0f, -5f, 55f);
+                    legAmpScale = 0.55f;
+                    break;
             }
-
-            BuildAccessories();
-            BuildAdvanced();
-            MatchDefaultWeapons();
-            BuildPersonaClothing();
-            BuildLayeredOutfit();
-            SetupPresentation();
+            BuildDoll();
 
             // ---- 詠唱光圈（不跟身體倒下，固定在腳底）
             auraMat = new Material(glowShader) { color = new Color(clsColor.r, clsColor.g, clsColor.b, 0f), name = "RigAura" };
@@ -516,22 +551,10 @@ namespace SpellDuel
             // 受擊閃色用：記住每個部位原本的材質
             flashMat = OutfitArt.FlashMaterial();
             var all = body.GetComponentsInChildren<Renderer>(true);
-            // 僅人形換材質；木頭人提前返回，Boss／小怪完全不使用此路徑。
-            foreach(var renderer in all)
-            {
-                var material=renderer.sharedMaterial;
-                if(material.name!=null&&material.name.StartsWith("Rig "))
-                    renderer.sharedMaterial=AnimeFace.Material(material.color,ColorUtility.ToHtmlStringRGB(material.color)==ColorUtility.ToHtmlStringRGB(Skin)?2:0);
-            }
             rends = all;
             origMats = new Material[all.Length];
             for (int i = 0; i < all.Length; i++) origMats[i] = all[i].sharedMaterial;
 
-            // Measure in the relaxed stance, so a crouched assassin is not fitted as a shorter adult.
-            combatAmount=0;InCombat=false;Animate(0f);
-            HumanProportions.NormalizeProjected(head,advancedId??classId,transform);AnimeFace.AlignOval(head,advancedId??classId,facePersona);FinishNeckAndCollar();
-            rends=body.GetComponentsInChildren<Renderer>(true);origMats=new Material[rends.Length];for(int i=0;i<rends.Length;i++)origMats[i]=rends[i].sharedMaterial;
-            if(halo!=null)haloBasePos=halo.localPosition;
             InCombat=true;combatAmount=1;Animate(0f);
         }
 
@@ -920,6 +943,7 @@ namespace SpellDuel
             ApplyPhoneBody(dt, deadE);   // 真人分身：照手機的位置、朝向覆寫姿勢（CharacterRig.Body.cs）
             AnimateDetails(castK, hitLean);
             ApplyPlayerGrip(deadE);
+            DollMotion(dt,hitLean,deadE);
         }
 
         // ================================================================ 木頭人（練習靶）

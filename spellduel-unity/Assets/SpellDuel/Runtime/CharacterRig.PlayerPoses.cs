@@ -96,7 +96,7 @@ namespace SpellDuel
             // Cant a long blade/staff out of the face without moving it out of the gripping hand.
             if(!Attacking && deadE<.01f && (classId=="swordsman"||classId=="mage"||classId=="priest"))
                 handR.localRotation*=Quaternion.Euler(0,classId=="swordsman"?18:15,0);
-            if(poseBow!=null && poseString!=null)
+            if(poseBow!=null && poseString!=null && poseString.gameObject.activeSelf)
             {
                 float pull=Mathf.Lerp(.25f,1,ChargePoseWeight(Mathf.Clamp01(Charge)))*combatAmount*(1-guardAmt)*(1-deadE);
                 if(Attacking)pull=atkT<atkWind?Smooth(atkT/Mathf.Max(.01f,atkWind)):1-Smooth((atkT-atkWind)/AtkStrike);
@@ -132,9 +132,9 @@ namespace SpellDuel
             poseLastLift=lift;
             poseLanding=Mathf.MoveTowards(poseLanding,0,Mathf.Max(0,dt)*.26f);
             float compression=Mathf.Min(.72f,drop+poseLanding*alive);
-            float angle=SquatAngle(compression),back=angle*.9f;
+            float angle=SquatAngle(compression/body.localScale.y),back=angle*.9f;
             float tuck=Smooth(Mathf.Clamp01(lift/.24f))*alive;
-            float halfWidth=.085f*(classId=="assassin"?.85f:1);
+            float halfWidth=.13f*(classId=="assassin"?.85f:1);
             float spread=poseLongCoat?0:2.5f*crouchAmt*alive;
             hipL.localPosition=new Vector3(-halfWidth,.85f,0);
             hipR.localPosition=new Vector3(halfWidth,.85f,0);
@@ -145,7 +145,7 @@ namespace SpellDuel
             knR.localRotation=Quaternion.Slerp(knR.localRotation,Quaternion.Euler(angle+back+(poseJumpTuck-poseJumpAsym)*2.3f*tuck,0,0),legs);
             float footZ=ThighLen*Mathf.Sin(angle*Mathf.Deg2Rad)-ShinLen*Mathf.Sin(back*Mathf.Deg2Rad);
             var bp=body.localPosition;
-            body.localPosition=new Vector3(bp.x,-compression+lift,bp.z-footZ);
+            body.localPosition=new Vector3(bp.x,-compression+lift,bp.z-body.localScale.y*footZ);
             if(lift<.005f && alive>.99f){PlantSole(hipL,knL,leftSole);PlantSole(hipR,knR,rightSole);}
             // Arm lift is additive; attacks/guard remain readable and weapons remain hand children.
             float arm=tuck*(1-guardAmt)*(Attacking?.25f:1);

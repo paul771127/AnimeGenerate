@@ -42,7 +42,9 @@ namespace SpellDuel
             for(int i=0;i<teeth;i++){float a=i*Mathf.PI*2/teeth;P(gear,"Bronze gear tooth "+i,new Vector3(Mathf.Sin(a)*radius,Mathf.Cos(a)*radius,0),new Vector3(.18f,.28f,.12f),i%2==0?Bronze:Gold,false,new Vector3(0,0,-a*Mathf.Rad2Deg));}
             var ring=new Vector3[65];for(int i=0;i<65;i++){float a=i*Mathf.PI/32;ring[i]=new Vector3(Mathf.Sin(a)*radius,Mathf.Cos(a)*radius,0);}
             SpellFx.Line(gear,"Connected rune gear halo",ring,false,.045f,Cyan,true,false);
-            EnemyArt.Bake(transform,"mechanical/"+Kind);renderers=GetComponentsInChildren<Renderer>(true);tint=new MaterialPropertyBlock();
+            EnemyArt.Bake(transform,"mechanical/"+Kind);
+            DollMasks.Fit(head,5,new Vector3(0,.031f,.109f),Kind==52?.394f:.611f);
+            renderers=GetComponentsInChildren<Renderer>(true);tint=new MaterialPropertyBlock();
             if(Kind==53)transform.localScale=Vector3.one*2;SetPhase(1);Tick(0);
         }
         public void SetPhase(int phase)

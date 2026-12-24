@@ -5,7 +5,7 @@ namespace SpellDuel
 {
     /// <summary>
     /// 身上裝備顯示在角色上（遠端隊友／對手、觀戰、角色畫面的預覽）。
-    /// 這裡只負責「穿／脫」：清掉舊的裝備部件、記住現在穿什麼；部件長什麼樣子由美術在 BuildGearArt 裡做
+    /// 換裝時先移除已卸下的部件，再由 DressDoll 依外觀碼裝回新部件。
     /// （CharacterRig.GearArt.cs；規格見 FACE_3D_BRIEF.md 第十五輪）。
     /// </summary>
     public partial class CharacterRig
@@ -23,11 +23,27 @@ namespace SpellDuel
         {
             string code = g == null || g.Empty ? "" : g.Encode();
             if (code == gearCode) return;
+            bool wasFlashing=flashing;
+            if(wasFlashing)SetFlash(false);
             gearCode = code; gear = g;
-            foreach (var go in gearParts) if (go) { var lease=go.GetComponent<GearVisualLease>();if(lease)lease.Release();RemoveVisual(go); }
+            foreach(var previous in gearParts)
+            {
+                if(!previous)continue;
+                previous.SetActive(false);
+                previous.transform.SetParent(null,false);
+                RemoveVisual(previous);
+            }
             gearParts.Clear();
-            if (code.Length == 0 || classId == DummyId) return;
-            BuildGearArt(g);
+            if(classId==DummyId)return;
+            DressDoll(g??new GearLook());
+            rends=body.GetComponentsInChildren<Renderer>(true);
+            origMats=new Material[rends.Length];
+            for(int i=0;i<rends.Length;i++)
+            {
+                origMats[i]=rends[i].sharedMaterial;
+                rends[i].enabled=visible;
+            }
+            if(wasFlashing)SetFlash(true);
         }
 
         /// <summary>美術掛上的裝備部件要用這個登記，換裝時才拆得掉</summary>

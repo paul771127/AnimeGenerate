@@ -39,7 +39,7 @@ namespace SpellDuel
             }
             if (!rig.gameObject.activeSelf) rig.gameObject.SetActive(true);
             DemoPoses();
-            rig.SetGear(GearLook.Of(p.equipped));
+            rig.SyncOutfit(p.equipped);
             rig.SetPose(Spot, Quaternion.Euler(0f, yaw, 0f) * Vector3.forward);
             if (!cam.enabled) cam.enabled = true;
             GUI.DrawTexture(r, rt, ScaleMode.ScaleToFit, true);
@@ -68,11 +68,11 @@ namespace SpellDuel
             cam.targetTexture = rt;
             cam.clearFlags = CameraClearFlags.SolidColor;
             cam.backgroundColor = new Color(0f, 0f, 0f, 0f);
-            cam.fieldOfView = 26f;
+            cam.fieldOfView = 32f;
             cam.nearClipPlane = 0.1f; cam.farClipPlane = 12f;
             cam.depth = -50f;
             cam.transform.position = Spot + new Vector3(0f, 1.05f, 4.4f);
-            cam.transform.rotation = Quaternion.LookRotation(Spot + new Vector3(0f, 0.85f, 0f) - cam.transform.position, Vector3.up);
+            cam.transform.rotation = Quaternion.LookRotation(Spot + new Vector3(0f, 1.01f, 0f) - cam.transform.position, Vector3.up);
         }
 
         void Update()

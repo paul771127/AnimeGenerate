@@ -1971,18 +1971,28 @@ namespace SpellDuel
                 live.Add(m);
                 if (!minionGo.TryGetValue(m, out var rig) || !rig)
                 {
-                    rig = MinionRig.Create();
-                    rig.SetVariant(m.minionKind);
-                    rig.SetDress(battle.Theme);   // 角鬥場：黑晶項圈；山道：沙塵與頭巾（美術第十一輪）
-                    if (m.treasure) DressTreasure(rig);   // 寶箱怪：換成會跑的寶箱
-                    if (SpriteMonsters.ForFighter(m, battle.Theme) != null) DressSprite(m, rig);   // 2D 圖的敵人：城堡、第二章森林（有圖才換）   // 城堡的 2D 圖片敵人（SoloBattle.VariantArt.cs、SpriteEnemyView.cs）
-                    else if (MonsterVariants.IsSky(m.variant)) DressSky(m, rig);
-                    else if (HasVariantArt(m.variant)) DressVariant(m, rig);   // 補師、輔助型、人形敵人：Codex 的 VariantRig（SoloBattle.VariantArt.cs）   // 天穹飛毯的敵人：Codex 的全新骨架（SoloBattle.Carpet.cs）
-                    else if (m.variant > 0 && MonsterVariants.Get(m.variant) != null) MinionLook.Apply(rig, MonsterVariants.Get(m.variant));   // 刺客怪、天候怪：換配色、武器（MinionLook.cs）
+                    var model = DollEnemyFor(m,battle.Theme);
+                    if(model!=null)
+                    {
+                        // The view owns its joints. Avoid generating a second, hidden minion.
+                        rig=new GameObject("Actor "+model.sheet).AddComponent<MinionRig>();
+                        BlobShadow.Attach(rig.transform,.32f,.26f);
+                        DressSprite(m,rig,model);
+                    }
+                    else
+                    {
+                        rig=MinionRig.Create();
+                        rig.SetVariant(m.minionKind);
+                        rig.SetDress(battle.Theme);
+                        if (m.treasure) DressTreasure(rig);
+                        else if (MonsterVariants.IsSky(m.variant)) DressSky(m,rig);
+                        else if (HasVariantArt(m.variant)) DressVariant(m,rig);
+                        else if (m.variant>0 && MonsterVariants.Get(m.variant)!=null) MinionLook.Apply(rig,MonsterVariants.Get(m.variant));
+                    }
                     if (m.isElite && !EliteCatalog.IsElite(m.minionKind)) rig.transform.localScale = Vector3.one * 1.5f;   // 無盡塔的精銳：大一號
                     minionGo[m] = rig; minionLastHp[m] = m.hp;
                     rig.transform.position = WorldFrame.FromWorld(m.Feet + Vector3.up * m.alt);
-                    SpawnFade.Play(rig.gameObject);   // 淡入出現
+                    if(model==null)SpawnFade.Play(rig.gameObject);   // 淡入出現
                 }
                 // 食人花埋在地下：模型藏起來，地上只有一小圈葉子
                 if (rig.gameObject.activeSelf == m.hidden) rig.gameObject.SetActive(!m.hidden);
@@ -2057,6 +2067,7 @@ namespace SpellDuel
                     if (m.Alive && Battle.StaggerTierOf(m.hp, m.maxHp) > Battle.StaggerTierOf(lh, m.maxHp))
                     {
                         // Codex 的各模型專屬受擊動作（小怪、支援／人形／稀有、天空敵人）；StaggerJolt 留給沒有專屬動作的模型
+                        var dollView=SpriteBody(m); if(dollView)dollView.Stagger(Battle.StaggerTime);
                         rig.PlayStagger(Battle.StaggerTime); if (skyBody) skyBody.PlayStagger(Battle.StaggerTime);
                         var vb = VariantBody(m); if (vb) vb.PlayStagger(Battle.StaggerTime);
                         floaters.Add(new Floater { posMap = m.Chest + Vector3.up * 0.3f, text = "受擊！", color = new Color(1f, 0.85f, 0.45f), born = Time.time });
@@ -3634,7 +3645,7 @@ namespace SpellDuel
                 bossRig.MoveSpeed = Mathf.Lerp(bossRig.MoveSpeed, Fighter.Flat(en.Feet - lastEnemyFeet).magnitude / dt, 0.2f);
                 if (en.cls != null && en.cls.id == "boss_castle")
                 {
-                    if (!bossSpriteRoot) { bossSpriteRoot = new GameObject("Castle boss sprite"); bossSprite = SpriteEnemyView.Create(SpriteMonsters.CastleBoss, bossSpriteRoot.transform); }
+                    if (!bossSpriteRoot) { bossSpriteRoot = new GameObject("Castle boss puppet"); bossSprite = SpriteEnemyView.Create(SpriteMonsters.CastleBoss, bossSpriteRoot.transform); }
                     bossRig.transform.localScale = Vector3.zero;   // 3D 巨像藏起來（SetVisible 會把零件重新打開，所以用縮放）
                     bossSpriteRoot.transform.SetPositionAndRotation(feetS, rot);
                     bossSprite.MoveSpeed = bossRig.MoveSpeed;
@@ -3654,7 +3665,7 @@ namespace SpellDuel
                 if (en.hp < lastBossHp - 0.01f) { bossRig.PlayHit(); if (bossSprite) bossSprite.PlayHit(); }
                 lastBossHp = en.hp;
                 if (!endless && !en.Alive && !enemyDeadShown) bossRig.SetDead(true);
-                if (bossSprite && !en.Alive) bossSprite.SetDead(true);
+                if (bossSprite) bossSprite.SetDead(!en.Alive);
                 if (endless)
                 {
                     // 無盡模式：Boss 出現（從地底冒出）／倒下（崩塌，3 秒後隱藏）
@@ -4978,3 +4989,4 @@ namespace SpellDuel
         }
     }
 }
+

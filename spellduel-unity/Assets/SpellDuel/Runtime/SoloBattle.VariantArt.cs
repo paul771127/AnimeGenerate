@@ -35,12 +35,47 @@ namespace SpellDuel
         }
         VariantRig VariantBody(Fighter m) => variantBodies.TryGetValue(m, out var b) && b ? b : null;
 
-        // ---------------------------------------------------------------- 2D 圖片的城堡敵人（201～208；SpriteEnemyView.cs）
+        // ---------------------------------------------------------------- 3D 角色與怪物（沿用原事件介面）
         readonly Dictionary<Fighter, SpriteEnemyView> spriteBodies = new Dictionary<Fighter, SpriteEnemyView>();
-        SpriteEnemyView DressSprite(Fighter m, MinionRig rig)
+        // Catalogue for the former native-only chapter enemies. Mechanical traps, treasure
+        // and the flying-carpet formation keep their purpose-built 3D interaction rigs.
+        static readonly string[] dollKinds={
+            "imp","fire_archer","rock_charger","bomb_imp","rock_thrower","lava_sniper","void_mage",
+            "spitter","boar","vinemage","chomper","sporecap","seedgunner","jumpfish","seabird",
+            "bubblerider","hermitcrab","jellyfish","puffer","rootbeast","whipeel","chain_slave","crag_lizard",
+            "elite_guard","elite_crossbow","elite_binder","elite_summoner","elite_hunter",
+            "elite_guardian","elite_sniper","elite_priest","elite_brood","elite_hunter",
+            "elite_crab","elite_gunner","elite_weaver","elite_pilot","elite_hunter",
+            "elite_centurion","elite_crossbow","elite_binder","elite_drummer","elite_blade",
+            "elite_guardian","elite_lizard_gunner","elite_sand_witch","elite_herder","elite_hunter"};
+        static readonly string[] dollRegions={"lava_","forest_","sea_","arena_","canyon_"};
+        static SpriteMonsterDef DollEnemyFor(Fighter m,int theme)
         {
-            var d = SpriteMonsters.ForFighter(m, battle.Theme); if (d == null) return null;
-            foreach (var r in rig.GetComponentsInChildren<Renderer>(true)) r.enabled = false;   // 原本的骨架藏起來（位置、面向照舊由它帶）
+            if(m.treasure||MonsterVariants.IsSky(m.variant))return null;
+            var known=SpriteMonsters.ForFighter(m,theme);
+            if(known!=null)return known;
+            int k=m.minionKind;
+            if(k<0||k>=dollKinds.Length)return null;
+            string kind=dollKinds[k];
+            switch(m.variant)
+            {
+                case 101:case 102:case 103:case 105:case 106:case 107: kind="assassin";break;
+                case 104:kind="swift_spore";break;
+                case 111:kind="storm_spirit";break;
+                case 112:kind="mist_ghost";break;
+                case 113:kind="seabird";break;
+                case 114:kind="wolf";break;
+                case 151:kind="sword_blade";break;
+                case 152:kind="crossbow";break;
+                case 153:kind="fire_mage";break;
+                case 171:kind="swift_beast";break;
+                case 172:kind="swift_imp";break;
+            }
+            float h=k>=19&&k<=22?2.8f:k>=23?2.1f:k==2?1.94f:k==3?1.25f:1.55f;
+            return new SpriteMonsterDef{sheet=dollRegions[Mathf.Clamp(theme,0,4)]+kind,hiHeight=h};
+        }
+        SpriteEnemyView DressSprite(Fighter m,MinionRig rig,SpriteMonsterDef d)
+        {
             var v = SpriteEnemyView.Create(d, rig.transform);
             spriteBodies[m] = v;
             return v;
@@ -58,7 +93,13 @@ namespace SpellDuel
         /// <summary>UpdateMinionVisuals 叫：位置跟好之後的每幀狀態</summary>
         void TickVariantBody(Fighter m, MinionRig rig)
         {
-            var sb = SpriteBody(m); if (sb) sb.MoveSpeed = rig.MoveSpeed;
+            var sb = SpriteBody(m);
+            if(sb)
+            {
+                sb.MoveSpeed=rig.MoveSpeed;
+                sb.Eating=m.lureUntil>0 || (m.exMon!=null&&!m.exAware&&(m.exForage||m.exIdleKind==4));
+                sb.Sneaking=m.variant>0 && Battle.AssassinSneaking(m,Me)||(m.variant==112 && Me!=null && Battle.FlatDistance(m.Feet,Me.Feet)>3f);
+            }
             var b = VariantBody(m); if (!b) return;
             b.MoveSpeed = rig.MoveSpeed;
             b.SetFleeing(m.humState == 1);

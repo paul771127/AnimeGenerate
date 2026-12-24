@@ -9,7 +9,7 @@ namespace SpellDuel
     /// 轉動手機時：角色留在原地、只轉身，畫面像攝影機繞著角色轉（用衝刺的世界平移 ShiftWorld 做，打完一場移回原位）。
     /// 蹲下、跳起來照舊看手機的高度（角色跟著做）。
     /// 只有單人（連線的對戰、合作照舊第一人稱）；設定裡可以關掉。
-    /// 角色模型：角色生成器做好之前先用程式拼的角色（CharacterRig）。
+    /// 角色模型：和裝備預覽共用 CharacterRig。
     /// </summary>
     public partial class SoloBattle
     {
@@ -44,7 +44,7 @@ namespace SpellDuel
         {
             tpAimNow = TpOn;
             if (tpNpcHook == null) tpNpcHook = () => this && TpOn;
-            SpriteNpcView.ThirdPersonOn = tpNpcHook;   // NPC 的 2D 圖跟著縮小、正對鏡頭
+            SpriteNpcView.ThirdPersonOn = tpNpcHook;   // 場上 NPC 依鏡頭模式調整大小
             if (!TpOn)
             {
                 if (tpLifted && area != null) { ShiftWorld(WorldFrame.DirFromWorld(Vector3.up) * tpLift); me.head.y -= tpLift; }   // 中途關掉：世界升回來
@@ -97,8 +97,8 @@ namespace SpellDuel
         void HeroAttackAnim(bool basic)
         {
             if (heroAimDir.sqrMagnitude > 0.5f) { heroFaceDir = heroAimDir; heroFaceUntil = Time.time + 1.2f; }   // 轉向準心對的方向攻擊
-            if (heroModel) { heroModel.PlayOnce(basic ? "attack" : "cast", basic ? (heroModel.Has("attack") ? 1f : 2.2f) : 1.3f); heroCastAnimAt = Time.time; }
-            else if (selfRig) { selfRig.PlayAttack(myClass == Skills.Novice ? "novice" : AttackKindOf(myClass), basic ? 0.06f : 0.15f); }
+            heroCastAnimAt=Time.time;
+            if (selfRig) { selfRig.PlayAttack(myClass == Skills.Novice ? "novice" : AttackKindOf(myClass), basic ? 0.06f : 0.15f); }
         }
         float heroCastAnimAt = -9f, heroFaceUntil = -9f;
         Vector3 heroAimDir, heroFaceDir, heroMoveW; float heroSpeed;
@@ -138,8 +138,8 @@ namespace SpellDuel
         /// <summary>角色現在要面對的方向（場地座標）：剛攻擊過＝準心的方向，否則＝手機面向</summary>
         Vector3 HeroFacing => Time.time < heroFaceUntil ? heroFaceDir : Fighter.Flat(Me.forward);
 
-        /// <summary>每幀：主角的 3D 角色跟著角色位置、面向、動作（有生成器的模型就用模型：HeroModel.cs）</summary>
-        HeroModel heroModel; bool heroWasCharging; float heroLastHp = -1f;
+        /// <summary>每幀：主角的 3D 模型跟著位置、面向、動作與即時裝備</summary>
+        bool heroWasCharging; float heroLastHp = -1f;
         void UpdateSelfRig()
         {
             bool show = TpOn && Me != null;
@@ -147,35 +147,28 @@ namespace SpellDuel
             if (!show)
             {
                 if (selfRig) { Destroy(selfRig.gameObject); selfRig = null; }
-                if (heroModel) { Destroy(heroModel.gameObject); heroModel = null; }
+                heroWasCharging=false;
                 heroLastHp = -1f; heroHasMotion = false; heroSpeed = 0f; heroMoveW = Vector3.zero; return;
             }
             var adv = Progress.Char(myClass).adv;
             float dt = Mathf.Max(1e-3f, Time.deltaTime);
             float speed = UpdateHeroMovement(dt);
-            // 生成器的模型
-            string kit = HeroModel.KitFor(myClass, adv);
-            if (heroModel && heroModel.Kit != kit) { Destroy(heroModel.gameObject); heroModel = null; }
-            if (!heroModel && kit != null) { heroModel = HeroModel.Create(myClass, adv); if (heroModel) heroModel.transform.localScale = heroModel.transform.localScale * HeroScale; }
-            if (heroModel)
-            {
-                if (selfRig) { Destroy(selfRig.gameObject); selfRig = null; }
-                bool charging = Me.Alive && Me.charging != null;
-                if (heroWasCharging && !charging && Me.Alive && Time.time - heroCastAnimAt > 0.3f) heroModel.PlayOnce("cast", 1.3f);   // 放出去了（沒經過 ReleaseAt 的也播）
-                heroWasCharging = charging;
-                if (heroLastHp >= 0f && Me.hp < heroLastHp - 0.5f && Me.Alive && !charging) heroModel.PlayOnce("hit");
-                heroLastHp = Me.hp;
-                heroModel.Drive(WorldFrame.FromWorld(Me.Feet), WorldFrame.DirFromWorld(HeroFacing), WorldFrame.DirFromWorld(heroMoveW), speed, !Me.Alive, charging, Me.crouching, Me.airborneUntil > battle.now, Time.time < heroFaceUntil);
-                return;
-            }
-            // 沒有模型：程式拼的角色
+            // Use the same articulated avatar as the equipment preview and network peers.
+            if (string.IsNullOrEmpty(adv)) adv=null;
             if (selfRig && (selfRig.ClassId != myClass || selfRig.AdvancedId != adv)) { Destroy(selfRig.gameObject); selfRig = null; }
             if (!selfRig)
             {
                 selfRig = CharacterRig.Create(myClass, adv);
-                selfRig.SetGear(GearLook.Of(Progress.Char(myClass).equipped));
+                heroLastHp=-1f;
                 selfRig.transform.localScale = selfRig.transform.localScale * HeroScale;
             }
+            selfRig.SyncOutfit(Progress.Char(myClass).equipped);
+            bool charging=Me.Alive && Me.charging!=null;
+            if(heroWasCharging && !charging && Me.Alive && Time.time-heroCastAnimAt>.3f)selfRig.PlayCast();
+            heroWasCharging=charging;
+            if(heroLastHp>=0 && Me.hp<heroLastHp-.5f && Me.Alive)selfRig.PlayHit();
+            heroLastHp=Me.hp;
+            selfRig.Airborne=Me.airborneUntil>battle.now;
             selfRig.SetPose(WorldFrame.FromWorld(Me.Feet), WorldFrame.DirFromWorld(HeroFacing));
             selfRig.MoveSpeed = speed;
             selfRig.SetDead(!Me.Alive);
@@ -184,3 +177,4 @@ namespace SpellDuel
         }
     }
 }
+

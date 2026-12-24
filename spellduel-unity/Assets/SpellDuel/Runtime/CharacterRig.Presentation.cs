@@ -56,8 +56,8 @@ namespace SpellDuel
             hipL.localRotation=hipL.localRotation*Quaternion.Euler(-bend*.5f,0,0);
             hipR.localRotation=hipR.localRotation*Quaternion.Euler(-bend*.5f,0,0);
             knL.localRotation=knL.localRotation*Quaternion.Euler(bend,0,0);knR.localRotation=knR.localRotation*Quaternion.Euler(bend,0,0);
-            hipL.localPosition=new Vector3(-.085f*(classId=="assassin"?.85f:1)-spread-shift*still,.85f,Mathf.Lerp(idlePresentation.Step,battlePresentation.Step,t)*still*(coat?.65f:1));
-            hipR.localPosition=new Vector3(.085f*(classId=="assassin"?.85f:1)+spread-shift*still,.85f,-Mathf.Lerp(idlePresentation.Step,battlePresentation.Step,t)*still*(coat?.65f:1));
+            hipL.localPosition=new Vector3(-.131f*(classId=="assassin"?.85f:1)-spread-shift*still,.85f,Mathf.Lerp(idlePresentation.Step,battlePresentation.Step,t)*still*(coat?.65f:1));
+            hipR.localPosition=new Vector3(.131f*(classId=="assassin"?.85f:1)+spread-shift*still,.85f,-Mathf.Lerp(idlePresentation.Step,battlePresentation.Step,t)*still*(coat?.65f:1));
             if(deadE<.001f){PlantSole(hipL,knL,leftSole);PlantSole(hipR,knR,rightSole);}
         }
         void PlantSole(Transform hip,Transform knee,Vector3[] verts)
@@ -65,7 +65,7 @@ namespace SpellDuel
             // Cached calf vertices; one matrix evaluation, no allocation, includes actual shoe geometry.
             var m=transform.worldToLocalMatrix*knee.localToWorldMatrix;float low=10;
             for(int i=0;i<verts.Length;i++)low=Mathf.Min(low,m.MultiplyPoint3x4(verts[i]).y);
-            hip.localPosition+=Vector3.up*(-low);
+            hip.localPosition+=Vector3.up*(-low/body.localScale.y);
         }
     }
 }

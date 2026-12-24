@@ -1,56 +1,50 @@
 using System.Collections.Generic;
 using UnityEngine;
+using static SpellDuel.DollMesh;
 
 namespace SpellDuel
 {
-    /// <summary>
-    /// 場上 NPC 的 2D 圖（使用者要求：NPC 也改成跟 2D 敵人一樣的日式漫畫奇幻風；不用戰鬥姿勢，多數只要站著、走路，偶爾有小動作）。
-    ///   圖：Resources/SpriteNpcs/{id}_{idle|walk|gesture}.png，三張都在才用（沒有就照舊用 3D 角色模型）。
-    ///   每張：橫的 8 格是方向（0 正面、2 面向畫面右邊、4 背面…同 SpriteEnemyView），直的是第幾張；每格 256。
-    ///     idle 4 張（呼吸、站著）、walk 6 張（走路循環）、gesture 4 張（小動作：點頭、揮手、整理衣服…，播完回到 idle）。
-    ///   站著時每 6～12 秒播一次小動作；受傷閃紅；倒下淡出。永遠正對鏡頭（只轉水平）。
-    /// </summary>
+    // Legacy component name keeps dungeon and escort references stable.
     public sealed class SpriteNpcView : MonoBehaviour
     {
-        public const int Dirs = 8;
-        public const float FootPad = 0.06f, CellHeight = 2.4f, FadeIn = 0.6f;
-        static readonly string[] ActNames = { "idle", "walk", "gesture" };
-        static readonly int[] Frames = { 4, 6, 4 };
-
-        public float MoveSpeed;
-        /// <summary>
-        /// 第三人稱（使用者回報：關卡裡的 NPC 沒有跟著鏡頭與視角變化，看起來非常高大）：
-        /// 主角縮成 HeroScale，NPC 的圖也一起縮到差不多的身高，並且整張朝向鏡頭（從上往下看時往後仰），不再只轉水平。
-        /// </summary>
-        public static System.Func<bool> ThirdPersonOn;
-        public const float TpScale = 0.4f;
-        Texture2D[] tex;
-        Transform quad; Mesh mesh; MeshRenderer mr; MaterialPropertyBlock block;
-        readonly Vector2[] uv = new Vector2[4];
-        int lastKey = -1; float walkPhase, born, nextGesture, gestureAt = -99f, flashUntil, deadAt = -1f;
-        static Material mat;
-        static readonly Dictionary<string, Texture2D[]> cache = new Dictionary<string, Texture2D[]>();
-
-        static Texture2D[] Load(string id)
+        struct Palette
         {
-            if (string.IsNullOrEmpty(id)) return null;
-            if (cache.TryGetValue(id, out var t)) return t;
-            t = new Texture2D[ActNames.Length];
-            for (int i = 0; i < t.Length; i++)
+            internal Color hair,coat,trim;
+            internal string accessory;
+            internal Palette(int hair,int coat,int trim,string accessory="")
             {
-                t[i] = Resources.Load<Texture2D>("SpriteNpcs/" + id + "_" + ActNames[i]);
-                if (!t[i]) { t = null; break; }
-                t[i].wrapMode = TextureWrapMode.Clamp; t[i].filterMode = FilterMode.Bilinear;
+                this.hair=C(hair);this.coat=C(coat);this.trim=C(trim);this.accessory=accessory;
             }
-            cache[id] = t;
-            return t;
         }
-        public static bool HasArt(string id) => Load(id) != null;
-
-        /// <summary>
-        /// 這個人物用哪一套圖：劇情人物照名字（跟對話立繪同一個 id，Story2D.Cast），翠蔭迷林的居民照 NPC id，
-        /// 護送事件的旅人用 traveler。沒有圖＝null（用 3D 模型）。
-        /// </summary>
+        static readonly Dictionary<string,Palette> people=new Dictionary<string,Palette>
+        {
+            {"erin",new Palette(0xdcd7f0,0x593988,0xe4b358,"staff")},
+            {"xiaotie",new Palette(0x763924,0x95492e,0xde3430,"goggles")},
+            {"laoyan",new Palette(0xe4ddd4,0xac302b,0xfcc056,"elder")},
+            {"cui",new Palette(0xf5efce,0x6c9843,0xd9b657,"elf")},
+            {"feng",new Palette(0x994b30,0x395b39,0xd69945,"bow")},
+            {"haido",new Palette(0x212439,0x244d89,0xedb949,"sailor")},
+            {"lingyin",new Palette(0x633731,0x76395a,0xf0c690,"book")},
+            {"ark",new Palette(0x503234,0x54283a,0xd69b41,"key")},
+            {"xiaomai",new Palette(0x955d36,0x558158,0xc59651,"goggles")},
+            {"oldsmith_shade",new Palette(0xbdf4ff,0x327ab7,0x70ddff,"elder")},
+            {"gearmerchant",new Palette(0xd78b37,0x5e3a54,0xf9b842,"automaton")},
+            {"foreman",new Palette(0x574547,0x9c5836,0xe1b770,"smith")},
+            {"ayan",new Palette(0x633821,0x486083,0xe3964c,"lamp")},
+            {"bellsmith",new Palette(0x473039,0x433241,0xc08047,"hood")},
+            {"jungle_elder",new Palette(0xede3ca,0x628651,0xeac571,"elder")},
+            {"jungle_hunter",new Palette(0x75452e,0x88603f,0xcba045,"bow")},
+            {"jungle_explorer",new Palette(0x754630,0x716344,0xd3a349,"book")},
+            {"jungle_outpost",new Palette(0xded6e6,0x385c48,0xeac368,"spear")},
+            {"jungle_herbalist",new Palette(0xa46844,0x7d9952,0xffce75,"flowers")},
+            {"jungle_guardian",new Palette(0x473237,0x365c34,0xdba843,"guard")},
+            {"jungle_spirit",new Palette(0xbbdf91,0x68be80,0xffe89d,"elf")},
+            {"traveler",new Palette(0x7a4731,0xbb7138,0xffca68,"hood")}
+        };
+        public float MoveSpeed;
+        public static System.Func<bool> ThirdPersonOn;
+        public const float TpScale=.4f;
+        public static bool HasArt(string id)=>id!=null&&people.ContainsKey(id);
         public static string KeyFor(string npcId, string name)
         {
             string k = Story2D.IdOf(name);
@@ -71,95 +65,112 @@ namespace SpellDuel
             return k != null && HasArt(k) ? k : null;
         }
 
-        public static SpriteNpcView Create(string id, Transform parent = null)
+
+        Transform figure,face,eyes,armL,armR,legL,legR;
+        DollLight lighting;
+        float born,gestureAt=-50,nextGesture,hitAt=-50,deadAt=-1,step;
+        bool hovering;
+        public static SpriteNpcView Create(string id,Transform parent=null)
         {
-            var t = Load(id); if (t == null) return null;
-            var go = new GameObject("Sprite NPC " + id);
-            if (parent) go.transform.SetParent(parent, false);
-            var v = go.AddComponent<SpriteNpcView>();
-            v.tex = t;
-            var q = new GameObject("Billboard"); q.transform.SetParent(go.transform, false);
-            v.quad = q.transform;
-            float h = CellHeight, w = h, foot = h * FootPad;
-            v.mesh = new Mesh { name = "Sprite NPC quad" };
-            v.mesh.vertices = new[] { new Vector3(-w / 2f, -foot, 0f), new Vector3(w / 2f, -foot, 0f), new Vector3(w / 2f, h - foot, 0f), new Vector3(-w / 2f, h - foot, 0f) };
-            v.mesh.triangles = new[] { 0, 2, 1, 0, 3, 2 };
-            v.mesh.uv = new Vector2[4];
-            v.mesh.RecalculateBounds();
-            q.AddComponent<MeshFilter>().sharedMesh = v.mesh;
-            v.mr = q.AddComponent<MeshRenderer>();
-            if (!mat) mat = new Material(Shader.Find("Sprites/Default")) { name = "Sprite NPC" };
-            v.mr.sharedMaterial = mat;
-            v.mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; v.mr.receiveShadows = false;
-            v.block = new MaterialPropertyBlock(); v.born = Time.time;
-            v.nextGesture = Time.time + Random.Range(3f, 9f);
-            BlobShadow.Attach(go.transform, 0.3f, 0.24f);   // 腳下的接觸陰影（2D 圖也要「站在」地上）
-            v.LateUpdate();
+            if(!HasArt(id))id="traveler";
+            var t=Node(parent,"Resident "+id,Vector3.zero);
+            var v=t.gameObject.AddComponent<SpriteNpcView>();
+            v.Build(id,people[id]);
+            BlobShadow.Attach(t,.3f,.24f);
             return v;
         }
-
-        /// <summary>位置（腳底）與面向（世界方向）</summary>
-        public void SetPose(Vector3 feet, Vector3 forward)
+        void Build(string id,Palette p)
         {
-            forward.y = 0f;
-            transform.position = feet;
-            if (forward.sqrMagnitude > 1e-6f) transform.rotation = Quaternion.LookRotation(forward.normalized, Vector3.up);
+            born=Time.time;nextGesture=born+Random.Range(3f,9f);
+            hovering=id=="jungle_spirit";
+            bool old=p.accessory=="elder",child=id=="xiaomai"||id=="xiaotie";
+            bool hood=p.accessory=="hood"||id=="erin",hat=hood||id=="haido";
+            var skin=id=="oldsmith_shade"?C(0x91d4ff):id=="gearmerchant"?C(0xffad44):DollPeople.Peach;
+            figure=Node(transform,"Figure",Vector3.zero);
+            figure.localScale=Vector3.one*(child?.597f:.751f);
+            face=Node(figure,"Head",V(0,1.663f,0));
+            Part(face,id+" head",b=>{
+                DollPeople.Face(b,p.hair,skin,old||id=="foreman");
+                if(p.accessory!="automaton")DollPeople.Hair(b,p.hair,hat,p.accessory=="elf"||id=="erin"||id=="jungle_guardian");
+                if(hat)DollEquipment.Hat(b,hood?"hood":"cap",hood?p.coat:Cream,p.trim,0);
+                if(old)b.Oval(V(0,.594f,-.097f),V(.181f,.187f,.181f),p.hair);
+                for(int s=-1;s<=1;s+=2)
+                {
+                    if(p.accessory=="elf"||p.accessory=="flowers"){
+                        if(p.accessory=="elf")b.Sweep(V(.389f*s,-.066f,0),V(.597f*s,.013f,0),V(.694f*s,.141f,0),.095f,.083f,0,skin);
+                        for(int j=0;j<5;j++)b.Oval(V(.369f*s+.076f*Mathf.Cos(j*1.257f),.278f+.079f*Mathf.Sin(j*1.257f),.398f),V(.043f,.047f,.044f),Cream,8);
+                        b.Jewel(V(.369f*s,.278f,.433f),.061f,p.trim);
+                    }
+                    if(p.accessory=="goggles"){
+                        b.Oval(V(.152f*s,.314f,.501f),V(.149f,.127f,.06f),Hide);
+                        b.Oval(V(.152f*s,.314f,.538f),V(.116f,.097f,.041f),C(0x64c5da));
+                    }
+                }
+                if(p.accessory=="automaton"){
+                    b.Ring(V(0,.081f,-.193f),.59f,.049f,Gold);
+                    for(int i=0;i<12;i++)b.Oval(V(.663f*Mathf.Cos(i*.5236f),.081f+.663f*Mathf.Sin(i*.5236f),-.193f),V(.079f,.082f,.085f),Gold,8);
+                }
+            });
+            eyes=Node(face,"Blink",V(0,-.073f,0));
+            Part(eyes,id+" eyes",b=>DollPeople.Eyes(b,p.trim));
+            var torso=Node(figure,"Torso",V(0,.77f,0));
+            Part(torso,id+" tunic",b=>DollPeople.Coat(b,id,p.coat,Hide,p.trim,old||hovering||id=="cui"||id=="erin"));
+            for(int s=-1;s<=1;s+=2)
+            {
+                var arm=Node(torso,"Arm",V(s*.266f,.417f,0));
+                var leg=Node(figure,"Leg",V(s*.137f,.789f,0));
+                if(s<0){armL=arm;legL=leg;}else{armR=arm;legR=leg;}
+                Part(arm,id+" cuff",b=>{
+                    b.Oval(V(0,-.189f,0),V(.137f,.293f,.136f),p.coat);
+                    b.Oval(V(0,-.42f,0),V(.109f,.072f,.119f),p.trim);
+                    b.Oval(V(0,-.487f,0),V(.096f,.104f,.107f),skin);
+                });
+                Part(leg,id+" trousers",b=>b.Oval(V(0,-.247f,0),V(.123f,.29f,.113f),p.coat));
+                Part(Node(leg,"Ankle",V(0,-.358f,0)),id+" shoe",b=>DollPeople.Boot(b,Hide,p.trim));
+            }
+            if(p.accessory=="bow"||p.accessory=="staff"||p.accessory=="book"||p.accessory=="elder"||p.accessory=="spear"||p.accessory=="lamp"||p.accessory=="smith"||p.accessory=="key")
+            {
+                var grip=Node(armR,"Hand",V(0,-.48f,.025f));
+                grip.localRotation=Quaternion.Euler(-49,34,0);
+                Part(grip,id+" tool",b=>{
+                    if(p.accessory=="elder"||p.accessory=="spear"||p.accessory=="smith"){
+                        b.Rod(V(0,0,-.55f),V(0,0,.77f),.036f,Hide);
+                        b.Oval(V(0,0,.76f),p.accessory=="smith"?V(.17f,.088f,.095f):V(.07f,.07f,.143f),p.trim);
+                    }
+                    else if(p.accessory=="lamp"||p.accessory=="key"){
+                        b.Ring(V(0,0,.107f),.066f,.018f,Gold,true);
+                        b.Oval(V(0,0,.213f),V(.097f,.087f,.123f),p.trim);
+                    }
+                    else DollEquipment.Weapon(b,p.accessory,Hide,p.trim,1);
+                });
+            }
+            lighting=new DollLight(figure);
         }
-        public void PlayHit() { flashUntil = Time.time + 0.12f; }
-        public void SetDead(bool d) { if (d && deadAt < 0f) deadAt = Time.time; else if (!d) deadAt = -1f; }
-        /// <summary>馬上播一次小動作（對話、接任務時）</summary>
-        public void Gesture() { gestureAt = Time.time; nextGesture = Time.time + Random.Range(6f, 12f); }
-
-        int DirIndex(Camera cam)
+        public void SetPose(Vector3 feet,Vector3 forward)
         {
-            var f = transform.forward; f.y = 0f;
-            var toCam = cam.transform.position - transform.position; toCam.y = 0f;
-            if (f.sqrMagnitude < 1e-6f || toCam.sqrMagnitude < 1e-6f) return 0;
-            f.Normalize(); toCam.Normalize();
-            var screenRight = -Vector3.Cross(Vector3.up, toCam);
-            float a = Mathf.Atan2(Vector3.Dot(f, screenRight), Vector3.Dot(f, toCam)) * Mathf.Rad2Deg;
-            return ((Mathf.RoundToInt(a / 45f) % Dirs) + Dirs) % Dirs;
+            transform.position=feet;forward.y=0;
+            if(forward.sqrMagnitude>1e-6f)transform.rotation=Quaternion.LookRotation(forward.normalized,Vector3.up);
         }
-
+        public void PlayHit(){hitAt=Time.time;}
+        public void SetDead(bool d){if(!d)deadAt=-1;else if(deadAt<0)deadAt=Time.time;}
+        public void Gesture(){gestureAt=Time.time;nextGesture=Time.time+Random.Range(6f,12f);}
         void LateUpdate()
         {
-            var cam = Camera.main; if (!cam || quad == null || tex == null) return;
-            float dt = Time.deltaTime, now = Time.time;
-            bool tp = ThirdPersonOn != null && ThirdPersonOn();
-            float sc = tp ? TpScale : 1f;
-            if (Mathf.Abs(transform.localScale.x - sc) > 1e-4f) transform.localScale = Vector3.one * sc;
-            var look = cam.transform.position - quad.position; if (!tp) look.y = 0f;   // 第三人稱：連上下也正對鏡頭（以腳底為軸往後仰）
-            if (look.sqrMagnitude > 1e-6f) quad.rotation = Quaternion.LookRotation(-look.normalized, Vector3.up);
-            // 動作：走路 → 小動作（站著、時間到）→ 待機
-            int a, frame;
-            const float GestureLen = 1.1f;
-            if (MoveSpeed > 0.12f && deadAt < 0f) { walkPhase += dt * Mathf.Clamp(MoveSpeed * 7f, 5f, 12f); a = 1; frame = Mathf.FloorToInt(walkPhase) % Frames[1]; gestureAt = -99f; }
-            else
-            {
-                if (now >= nextGesture && deadAt < 0f) { gestureAt = now; nextGesture = now + Random.Range(6f, 12f); }
-                float g = now - gestureAt;
-                if (g >= 0f && g < GestureLen) { a = 2; frame = Mathf.Min(Frames[2] - 1, Mathf.FloorToInt(g / GestureLen * Frames[2])); }
-                else { a = 0; frame = Mathf.FloorToInt(now * 4f + Mathf.Abs(GetInstanceID() % 1000) * 0.37f) % Frames[0]; }
-            }
-            int dir = DirIndex(cam), key = (a * 16 + frame) * Dirs + dir;
-            var t = tex[a];
-            if (key != lastKey)
-            {
-                lastKey = key;
-                int rows = Frames[a];
-                float u0 = dir / (float)Dirs, u1 = (dir + 1) / (float)Dirs, v1 = 1f - frame / (float)rows, v0 = 1f - (frame + 1) / (float)rows;
-                float ix = 0.5f / t.width, iy = 0.5f / t.height;
-                uv[0] = new Vector2(u0 + ix, v0 + iy); uv[1] = new Vector2(u1 - ix, v0 + iy); uv[2] = new Vector2(u1 - ix, v1 - iy); uv[3] = new Vector2(u0 + ix, v1 - iy);
-                mesh.uv = uv;
-            }
-            float fade = Mathf.Clamp01((now - born) / FadeIn) * (deadAt >= 0f ? Mathf.Clamp01(1f - (now - deadAt) / 0.8f) : 1f);
-            float fog = !SpriteEnemyView.CastleFog ? 1f : 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(ExploreArt.CastleFogNear, ExploreArt.CastleFogFar, Vector3.Distance(cam.transform.position, quad.position)));
-            var c = now < flashUntil ? new Color(fog, 0.55f * fog, 0.55f * fog, fade) : new Color(fog, fog, fog, fade);
-            mr.GetPropertyBlock(block);
-            block.SetTexture("_MainTex", t);   // Sprites/Default 的 _MainTex 是 PerRendererData：一定要放進 block
-            block.SetColor("_Color", c); mr.SetPropertyBlock(block);
+            float now=Time.time,t=now-born,walk=Mathf.Clamp01(MoveSpeed*1.4f);
+            if(now>=nextGesture&&walk<.1f&&deadAt<0)Gesture();
+            float wave=Mathf.Sin(Mathf.PI*Mathf.Clamp01((now-gestureAt)/1.13f))*(1-walk);
+            float dead=deadAt<0?0:Mathf.Clamp01((now-deadAt)/.8f);
+            float size=ThirdPersonOn!=null&&ThirdPersonOn()?TpScale:1;
+            transform.localScale=Vector3.one*Mathf.Max(.0001f,size*(1-dead)*Mathf.SmoothStep(.16f,1,t/.34f));
+            step+=Time.deltaTime*Mathf.Clamp(MoveSpeed*8,5,14)*walk;
+            float stride=29*Mathf.Sin(step)*walk;
+            figure.localPosition=Vector3.up*(hovering?.123f+.047f*Mathf.Sin(t*2.6f):.052f*Mathf.Abs(stride)/29);
+            face.localRotation=Quaternion.Euler(Mathf.Sin(2*t)*3,7*Mathf.Sin(t),wave*8);
+            eyes.localScale=V(1,Mathf.Clamp(Mathf.Abs(t%4-3)*14,.08f,1),1);
+            armL.localRotation=Quaternion.Euler(stride-13,0,-15-wave*(103+18*Mathf.Sin(now*18)));
+            armR.localRotation=Quaternion.Euler(-stride-34,0,17);
+            legL.localRotation=Quaternion.Euler(-stride,0,0);legR.localRotation=Quaternion.Euler(stride,0,0);
+            lighting.Paint(transform,Mathf.Clamp01(1-(now-hitAt)/.2f),0,default,false);
         }
-
-        void OnDestroy() { if (mesh) { if (Application.isPlaying) Destroy(mesh); else DestroyImmediate(mesh); } }
     }
 }
