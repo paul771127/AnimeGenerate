@@ -17,7 +17,7 @@ namespace SpellDuel
         /// 角色在手機前方幾公尺；往左偏多少（越肩：角色在畫面偏左，正前方近身的敵人從右肩旁邊看得到）；
         /// 攝影機高度＝約 2.9m（使用者要求：頭頂上方半顆頭再高 1m）→ 世界往下降「這個高度 − 手機站著的高度」
         /// </summary>
-        public const float ThirdPersonDist = 1.5f /* 使用者：鏡頭離角色太遠，再靠近 2m（3.5 → 1.5） */, ThirdPersonSide = 0f /* 使用者：角色放在畫面正中間 */, HeroCamHeight = 0f /* 使用者：目的是看清楚腳下有沒有踩到紅圈，鏡頭不用拉高 → 不再把世界往下降，鏡頭＝手機真正的高度（約 1.4m，比角色頭頂高一點） */, MaxLift = 3.3f;   // 使用者：至少比頭頂上方半顆頭再高 1m；之後再高 1m；之後「稍微降低些」（3.9 → 3.4）；再降 0.5m（3.4 → 2.9）
+        public const float ThirdPersonDist = 1.0f /* 使用者：在角色正後方約 1 公尺就行；之前： 使用者：鏡頭離角色太遠，再靠近 2m（3.5 → 1.5） */, ThirdPersonSide = 0f /* 使用者：角色放在畫面正中間 */, HeroCamHeight = 0.85f /* 使用者：視角高度應該跟角色一樣（角色約 0.83m 高）→ 手機比這高就把世界往上抬；之前： 使用者：目的是看清楚腳下有沒有踩到紅圈，鏡頭不用拉高 → 不再把世界往下降，鏡頭＝手機真正的高度（約 1.4m，比角色頭頂高一點） */, MaxLift = 3.3f, MaxRaise = 1.2f;   // 使用者：至少比頭頂上方半顆頭再高 1m；之後再高 1m；之後「稍微降低些」（3.9 → 3.4）；再降 0.5m（3.4 → 2.9）
         float tpLift; System.Func<bool> tpNpcHook;
         /// <summary>第三人稱主角的大小（使用者要求縮成 70%；只縮外觀，判定不變）</summary>
         public const float HeroScale = 0.49f;   // 使用者：70% 再縮 70%
@@ -54,8 +54,8 @@ namespace SpellDuel
             if (!tpLifted)
             {
                 float stand = standH > 0.8f ? standH : me.head.y;   // 站著時手機的高度（校正過就用校正值）
-                tpLift = Mathf.Clamp(HeroCamHeight - stand, 0f, MaxLift);
-                if (tpLift > 0.01f) ShiftWorld(WorldFrame.DirFromWorld(Vector3.down) * tpLift);
+                tpLift = Mathf.Clamp(HeroCamHeight - stand, -MaxRaise, MaxLift);   // 負的＝世界往上抬（鏡頭降到角色的高度）
+                if (Mathf.Abs(tpLift) > 0.01f) ShiftWorld(WorldFrame.DirFromWorld(Vector3.down) * tpLift);
                 tpLifted = true;   // 這一幀的位置是平移前算的，不用扣
             }
             else me.head.y -= tpLift;
