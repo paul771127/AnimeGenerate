@@ -5,18 +5,27 @@ namespace SpellDuel
 {
     internal static class DollPeople
     {
-        internal static readonly Color Chestnut=C(0x80402b), Peach=C(0xffcfaa);
+        internal static readonly Color Chestnut=C(0x743e31), Peach=C(0xffd9bc);
         internal static void Face(DollMesh b,Color hair,Color skin,bool beard=false)
         {
             int face=b.Mark;
+            // Keep the eye plane and lip depth while broadening the mandible.
+            // The last few sections turn under the chin instead of tapering to a point.
             b.Turn(Vector3.zero,.91f,skin,48,
-                -.435f,0,-.429f,.073f,-.412f,.148f,-.38f,.224f,-.334f,.303f,-.28f,.369f,
-                -.237f,.403f,-.20f,.426f,-.166f,.441f,-.13f,.451f,-.096f,.455f,-.06f,.457f,
-                .02f,.46f,.09f,.454f,.19f,.429f,.31f,.357f,.41f,.24f,.46f,0);
+                -.43f,0,-.427f,.062f,-.418f,.12f,-.402f,.175f,-.377f,.23f,
+                -.346f,.284f,-.313f,.331f,-.28f,.37f,-.24f,.40f,-.20f,.419f,
+                -.166f,.432f,-.13f,.441f,-.096f,.445f,-.06f,.45f,
+                .02f,.456f,.09f,.454f,.19f,.429f,.31f,.357f,.41f,.24f,.46f,0);
+            b.Sculpt(face,p=>{
+                float jaw=Mathf.Clamp01((-p.y-.096f)/.334f);
+                float depth=1f-.269f*jaw;
+                float offset=.107f*jaw+.061f*jaw*jaw;
+                return V(p.x,p.y,p.z*depth+offset);
+            });
             b.Tint(face,(p,c)=>{
                 float blush=Wash(Mathf.Abs(p.x)-.285f,.091f)*Wash(p.y+.172f,.052f)*Mathf.Clamp01(p.z*5);
                 var shadow=Color.Lerp(c,C(0xb95f58),.21f*Mathf.Clamp01((p.y-.012f)*6)+.13f*Wash(p.y+.432f,.083f));
-                return Color.Lerp(shadow,C(0xfb7477),blush*.87f);
+                return Color.Lerp(shadow,C(0xfb7477),blush*.34f);
             });
             foreach(int s in new[]{-1,1})
             {
@@ -25,83 +34,96 @@ namespace SpellDuel
                 for(int i=0;i<2;i++)
                 {
                     float x=.266f+.027f*i;
-                    b.Oval(V(s*x,-.177f+.01f*i,.32f-.021f*i),V(.006f,.011f,.005f),C(0xffded0),8,-18,s*37);
+                    b.Oval(V(s*x,-.177f+.01f*i,.303f-.023f*i),V(.006f,.011f,.005f),C(0xf69182),8,-18,s*37);
                 }
-                b.Sweep(V(.092f*s,.053f,.417f),V(.177f*s,.111f,.407f),V(.264f*s,.08f,.344f),.012f,.032f,.004f,hair);
+                b.Sweep(V(.067f*s,.045f,.415f),V(.171f*s,.12f,.409f),V(.302f*s,.095f,.325f),.009f,.022f,0,Ink);
                 if(beard)b.Oval(V(.097f*s,-.28f,.302f),V(.139f,.065f,.069f),hair,12,-16*s);
             }
             if(beard)b.Oval(V(0,-.39f,.191f),V(.232f,.17f,.135f),hair);
-            b.Oval(V(0,-.167f,.387f),V(.025f,.019f,.017f),C(0xec926d),10);
-            b.Sweep(V(-.072f,-.223f,.361f),V(0,-.293f,.358f),V(.072f,-.223f,.361f),.009f,.017f,.009f,Ink);
+            b.Ramp(face,.25f);
+            int expression=b.Mark;
+            b.Sweep(V(0,-.116f,.394f),V(.003f,-.158f,.459f),V(-.016f,-.196f,.394f),.009f,.027f,.004f,C(0xf7b18e));
+            b.Sweep(V(-.024f,-.19f,.416f),V(-.011f,-.199f,.422f),V(.005f,-.199f,.414f),.002f,.008f,0,C(0xa65342));
+            b.Sweep(V(-.092f,-.252f,.366f),V(.014f,-.281f,.381f),V(.089f,-.254f,.365f),.002f,.012f,.002f,C(0x612432));
+            b.Ramp(expression,.75f);
         }
         internal static void Eyes(DollMesh b,Color iris)
         {
+            int start=b.Mark;
             foreach(int s in new[]{-1,1})
             {
-                var p=V(.175f*s,0,.38f);
-                b.Oval(p,V(.09f,.121f,.028f),Ink,18,-s*5,s*21);
-                b.Oval(p+V(0,-.009f,.007f),V(.082f,.108f,.029f),Cream,16,0,s*21);
-                b.Oval(p+V(-s*.006f,.002f,.023f),V(.068f,.104f,.028f),Ink,16,0,s*21);
-                int irisStart=b.Mark;
-                b.Oval(p+V(-s*.004f,-.039f,.038f),V(.056f,.063f,.016f),iris,18,0,s*21);
-                b.Tint(irisStart,(q,c)=>Color.Lerp(Color.Lerp(c,Ink,.68f),Color.Lerp(c,Gold,.55f),Mathf.Clamp01(-q.y*11)));
-                b.Sweep(p+V(.037f*s,.094f,-.003f),p+V(.084f*s,.084f,-.006f),p+V(.11f*s,.091f,-.024f),.013f,.014f,0,Ink);
-                b.Oval(p+V(-s*.007f,.009f,.044f),V(.045f,.073f,.017f),C(0x28182b),14,0,s*21);
-                b.Oval(p+V(-.024f,.052f,.062f),V(.022f,.026f,.011f),Color.white,10);
-                b.Oval(p+V(.022f,-.049f,.057f),V(.009f,.009f,.006f),Cream,8);
+                var ink=C(0x201227);
+                b.Lid(s,.122f,.076f,0,.001f,ink);
+                b.Lid(s,.112f,.065f,-.004f,.007f,C(0xfff9f1));
+                var p=V(.179f*s,-.001f,.405f);
+                b.Oval(p,V(.068f,.076f,.014f),ink,20,0,18*s);
+                b.Oval(p+V(0,-.005f,.006f),V(.059f,.063f,.012f),Color.Lerp(iris,Ink,.38f),18,0,18*s);
+                b.Oval(p+V(0,-.032f,.011f),V(.048f,.033f,.012f),Color.Lerp(iris,Gold,.33f),16,0,18*s);
+                b.Oval(p+V(0,.011f,.015f),V(.034f,.052f,.01f),ink,16,0,18*s);
+                b.Sweep(V(.059f*s,-.004f,.427f),V(.148f*s,.101f,.438f),V(.297f*s,.041f,.348f),.006f,.023f,.013f,ink,.8f,10);
+                b.Sweep(V(.232f*s,.054f,.393f),V(.286f*s,.043f,.365f),V(.337f*s,.079f,.319f),.009f,.024f,0,ink);
+                b.Sweep(V(.079f*s,.044f,.423f),V(.19f*s,.121f,.399f),V(.283f*s,.084f,.346f),0,.009f,0,C(0xab5b54));
+                b.Oval(p+V(-.021f,.029f,.03f),V(.018f,.021f,.007f),Color.white,10);
+                b.Oval(p+V(.018f,-.038f,.025f),V(.009f,.008f,.005f),Cream,8);
             }
+            b.Ramp(start,.75f);
         }
         // Chestnut side part shared by all sixteen class portraits. Hat cuts omit the crown tufts.
         internal static void Hair(DollMesh b,Color h,bool underHat,bool longHair)
         {
-            Color hi=Color.Lerp(h,C(0xf6ab61),.23f),low=Color.Lerp(h,Ink,.34f);
-            b.Oval(V(0,.125f,-.092f),V(.505f,.451f,.441f),h,22);
-            for(int i=0;i<11;i++)
+            int start=b.Mark;
+            var light=Color.Lerp(h,C(0xfbb36c),.135f);
+            var dark=Color.Lerp(h,Ink,.36f);
+            b.Oval(V(0,.122f,-.088f),V(.505f,.471f,.455f),h,30);
+            // The crown sweeps into stepped layers rather than radial cylinders.
+            for(int j=-5;j<=5;j++)
             {
-                float a=-1.68f+.336f*i,x=Mathf.Sin(a),z=-Mathf.Cos(a);
-                float bottom=longHair?-.67f:-.308f+.047f*(i%3);
-                b.Sweep(V(.24f*x,.39f,.23f*z),V(.605f*x,.07f,.58f*z-.055f),V(.353f*x,bottom,.382f*z-.038f),
-                    .12f,.22f,0,i%3==0?low:h,.75f,7,10);
-            }
-            // Layers radiate from the crown and curl under the nape.
-            for(int i=-4;i<=4;i++)
-            {
-                float a=.331f*i;
-                float x=Mathf.Sin(a),z=-Mathf.Cos(a);
-                float y=longHair?-.543f:-.268f+.039f*((i+5)%3);
-                b.Lock(V(.065f+.081f*x,.508f,.112f*z-.062f),
-                    V(.777f*x-.041f,.248f,.714f*z-.141f),
-                    V(.405f*x+.042f,y,.422f*z-.064f),.134f,i%3==0?Color.Lerp(low,h,.51f):h,i*.3f);
+                float a=j*.307f, x=Mathf.Sin(a), z=-Mathf.Cos(a);
+                float tip=longHair?-.866f:-.39f+.041f*((j+6)%3);
+                b.Lock(V(.061f,.491f,-.147f),V(.72f*x,.125f,.675f*z-.137f),
+                    V(.402f*x+.058f,tip,.384f*z-.021f),.158f,j%2==0?dark:h,.18f*j);
+                b.Lock(V(.066f,.558f,.016f),V(.611f*x,.481f,.613f*z-.122f),
+                    V(.523f*x-.091f,.017f-.079f*((j+6)%3),.55f*z-.042f),.155f,j%3==0?light:h,.31f*j);
             }
             for(int s=-1;s<=1;s+=2)
             {
-                b.Sweep(V(.28f*s,.36f,.13f),V(.518f*s,.14f,.145f),V(.403f*s,-.205f,.196f),.115f,.15f,0,low);
-                b.Sweep(V(.18f*s,.427f,.2f),V(.514f*s,.26f,.251f),V(.408f*s,-.04f,.266f),.11f,.134f,0,h);
+                b.Lock(V(.121f*s,.486f,.158f),V(.491f*s,.287f,.287f),V(.418f*s,-.238f,.146f),.126f,dark,.33f);
+                for(int i=0;i<3;i++)
+                {
+                    float y=.303f-.143f*i;
+                    b.Lock(V(.092f*s,.503f,.169f),V(.44f*s,y+.133f,.263f),
+                        V((.614f-.049f*i)*s,y-.079f,.118f),.115f,i==0?light:h,.44f*i);
+                }
+                b.Lock(V(.277f*s,.404f,.19f),V(.493f*s,.121f,.246f),V(.361f*s,-.164f,.28f),.079f,h,.79f);
             }
-            for(int s=-1;s<=1;s+=2)
+            b.Oval(V(0,.336f,.122f),V(.431f,.264f,.299f),h,24);
+            // Off-centre part and wind-swept pointed fringe from the class portraits.
+            b.Lock(V(.126f,.444f,.238f),V(.324f,.27f,.394f),V(.396f,-.102f,.266f),.122f,dark,.42f);
+            b.Lock(V(.126f,.465f,.235f),V(.277f,.29f,.41f),V(.487f,.099f,.22f),.106f,h,.78f);
+            b.Lock(V(.11f,.48f,.252f),V(.149f,.276f,.444f),V(.332f,.033f,.377f),.098f,h,.25f);
+            b.Lock(V(.113f,.502f,.214f),V(-.25f,.406f,.453f),V(-.388f,-.147f,.315f),.161f,dark,.2f);
+            b.Lock(V(.124f,.523f,.195f),V(-.188f,.469f,.481f),V(-.489f,.024f,.286f),.15f,h,.55f);
+            b.Lock(V(.134f,.49f,.248f),V(-.116f,.375f,.498f),V(-.337f,-.057f,.364f),.125f,light,.81f);
+            b.Lock(V(.102f,.485f,.247f),V(-.203f,.391f,.513f),V(-.213f,.015f,.421f),.115f,h,.11f);
+            b.Lock(V(.107f,.451f,.29f),V(-.101f,.273f,.525f),V(-.072f,-.123f,.457f),.11f,h,.5f);
+            b.Lock(V(.106f,.489f,.26f),V(.002f,.272f,.51f),V(-.192f,.114f,.423f),.093f,h,.38f);
+            b.Lock(V(.079f,.44f,.302f),V(.115f,.175f,.507f),V(-.028f,-.019f,.464f),.051f,light,.6f);
+            if(underHat)b.FitHat();
+            else
             {
-                b.Lock(V(.287f*s,.34f,.108f),V(.551f*s,.071f,.139f),V(.392f*s,-.245f,.135f),.094f,h,.8f);
-                b.Lock(V(.237f*s,.37f,.163f),V(.467f*s,.183f,.293f),V(.421f*s,-.13f,.204f),.079f,h,.2f);
+                b.Lock(V(.078f,.493f,.048f),V(.122f,.723f,.178f),V(.298f,.695f,.09f),.051f,h,.5f);
+                b.Lock(V(.069f,.532f,.099f),V(-.168f,.739f,.111f),V(-.441f,.516f,.032f),.081f,h,.1f);
+                b.Lock(V(.086f,.531f,.173f),V(.347f,.623f,.118f),V(.506f,.389f,.077f),.084f,light,.6f);
             }
-            b.Oval(V(0,.32f,.155f),V(.427f,.252f,.288f),h,20);
-            // Asymmetric part and staggered tips leave the brows visible.
-            b.Lock(V(.17f,.464f,.18f),V(.47f,.304f,.264f),V(.39f,-.128f,.286f),.113f,low,.4f);
-            b.Lock(V(.11f,.46f,.21f),V(-.408f,.446f,.275f),V(-.397f,-.076f,.301f),.121f,h,.9f);
-            b.Lock(V(.126f,.467f,.266f),V(-.262f,.462f,.435f),V(-.333f,.065f,.361f),.134f,h,.2f);
-            b.Lock(V(.151f,.452f,.283f),V(.339f,.366f,.397f),V(.315f,.067f,.382f),.106f,h,.7f);
-            b.Lock(V(.139f,.476f,.277f),V(.19f,.315f,.453f),V(.264f,.122f,.408f),.095f,h,.6f);
-            b.Lock(V(.114f,.459f,.302f),V(.083f,.276f,.49f),V(-.104f,.043f,.451f),.119f,h,.2f);
-            b.Lock(V(.112f,.473f,.318f),V(-.045f,.34f,.496f),V(-.237f,.125f,.418f),.123f,h,.05f);
-            b.Lock(V(.104f,.431f,.341f),V(.052f,.238f,.514f),V(.122f,.096f,.453f),.071f,h,.8f);
-            if(underHat){b.FitHat();return;}
-            for(int i=0;i<7;i++)
-            {
-                float a=i*.91f;
-                b.Sweep(V(.09f,.43f,.01f),V(.21f*Mathf.Cos(a),.635f,.18f*Mathf.Sin(a)),
-                    V(.43f*Mathf.Cos(a),.455f+.08f*(i%2),.37f*Mathf.Sin(a)),.11f,.115f,0,i%2==0?h:hi);
-            }
-            b.Lock(V(.043f,.511f,.162f),V(-.161f,.722f,.144f),V(-.338f,.484f,.153f),.068f,h,.9f);
-            b.Sweep(V(.025f,.467f,0),V(.08f,.766f,0),V(-.204f,.642f,.034f),.079f,.058f,0,h);
+            b.Ramp(start,.5f);
+            // Narrow graphic highlights following the sweep of the forelocks.
+            int gloss=b.Mark;
+            var gleam=Color.Lerp(h,C(0xffd499),.49f);
+            b.Sweep(V(-.268f,.296f,.43f),V(-.206f,.324f,.486f),V(-.169f,.351f,.45f),0,.019f,0,gleam,.47f);
+            b.Sweep(V(-.18f,.33f,.452f),V(-.152f,.35f,.466f),V(-.129f,.376f,.446f),0,.009f,0,gleam,.52f);
+            b.Sweep(V(.194f,.324f,.39f),V(.223f,.295f,.433f),V(.276f,.255f,.385f),0,.014f,0,gleam,.42f);
+            if(underHat)b.FitHat();
+            b.Ramp(gloss,.75f);
         }
 
         internal static void Coat(DollMesh b,string id,Color main,Color inner,Color trim,bool longCoat)
@@ -129,7 +151,27 @@ namespace SpellDuel
                 float fold=t*t*(.041f*Mathf.Sin(8*a+.52f*t)+.022f*Mathf.Sin(5*a));
                 return V(p.x*(1+fold),p.y+t*t*(.018f*Mathf.Cos(6*a)-.021f+.03f*Mathf.Cos(a)),p.z*(1+fold));
             });
-            if(longCoat)
+            bool tabard=id=="swordsman"||id=="mage"||id=="archmage"||id=="paladin"||id=="priest"||id=="bishop"||id=="inquisitor";
+            if(tabard)
+            {
+                var lining=id=="paladin"?C(0x32458f):C(0xffeedb);
+                b.Sweep(V(0,.492f,.176f),V(0,.294f,.264f),V(0,.111f,.209f),.117f,.148f,.112f,lining,.263f,10,16);
+                for(int side=-1;side<=1;side+=2)
+                {
+                    b.Sweep(V(.097f*side,.431f,.203f),V(.084f*side,.238f,.258f),V(.089f*side,.129f,.21f),
+                        .012f,.009f,.011f,main,.54f);
+                    var a=V(.049f*side,.046f,.207f);
+                    var m=V(.095f*side,hem*.56f,longCoat?.349f:.397f);
+                    var tip=V((longCoat?.199f:.152f)*side,hem-(longCoat?.071f:.165f),longCoat?.314f:.276f);
+                    b.Sweep(a,m,tip,.077f,.162f,0,lining,.247f,12,16);
+                    b.Sweep(a+V(.03f*side,0,.02f),m+V(.116f*side,0,-.008f),tip,
+                        .013f,.012f,0,trim,.8f,12);
+                    b.Sweep(a+V(.009f*side,0,.046f),m+V(.014f*side,0,.068f),tip,.005f,.021f,0,main,.58f,12);
+                }
+                b.Sweep(V(-.201f,.451f,.19f),V(-.036f,.315f,.354f),V(.201f,.127f,.159f),.043f,.046f,.029f,Hide,.6f);
+                b.Sweep(V(-.184f,.453f,.208f),V(-.021f,.319f,.371f),V(.202f,.127f,.165f),.006f,.006f,.003f,Gold);
+            }
+            if(longCoat&&!tabard)
             {
                 Color panel=id=="berserker"?C(0x4d6596):id=="summoner"?C(0x76352b):id=="bishop"?C(0x744183):inner;
                 b.Sweep(V(0,.065f,.208f),V(.012f,hem*.52f,.262f),V(0,hem+.022f,.286f),.069f,.099f,.128f,panel,.19f,8,12);
@@ -190,8 +232,18 @@ namespace SpellDuel
                 b.Sweep(V(-.112f,.067f,.235f),V(-.188f,-.065f,.272f),V(-.249f,.014f,.195f),.008f,.01f,.009f,Gold);
             }
             b.Jewel(V(0,.09f,.257f),.059f,inner);
-            b.Turn(V(0,0,0),.88f,id=="ninja"||id=="assassin"?sash:main,18,.424f,.16f,.467f,.268f,.528f,.292f,.59f,.242f,.6f,.13f);
-            b.Jewel(V(0,.468f,.245f),.063f,id=="mage"||id=="archmage"?C(0xe789ff):C(0x45dacc));
+            if(tabard)
+            {
+                for(int side=-1;side<=1;side+=2)
+                {
+                    var root=V(side*.192f,.472f,.087f);
+                    b.Sweep(root,V(side*.24f,.604f,.026f),V(side*.205f,.66f,-.135f),.115f,.148f,.057f,main,.53f);
+                    b.Sweep(V(.116f*side,.448f,.197f),V(.202f*side,.639f,.124f),V(.221f*side,.679f,-.158f),.008f,.021f,.012f,trim);
+                }
+                b.Turn(Vector3.zero,.89f,Cream,24,.441f,.15f,.517f,.176f,.575f,.133f,.59f,.114f);
+            }
+            else b.Turn(V(0,0,0),.88f,id=="ninja"||id=="assassin"?sash:main,18,.424f,.16f,.467f,.268f,.528f,.292f,.59f,.242f,.6f,.13f);
+            b.Jewel(V(0,.454f,tabard?.231f:.245f),.055f,id=="mage"||id=="archmage"?C(0xe789ff):C(0x45dacc));
             if(leather)
             {
                 b.Oval(V(-.24f,.036f,.144f),V(.123f,.128f,.07f),C(0xa45935));

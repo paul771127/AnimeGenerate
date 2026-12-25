@@ -74,7 +74,7 @@ namespace SpellDuel
             b.Tint(start,(p,c)=>{
                 float blush=Wash(Mathf.Abs(p.x)-.293f,.117f)*Wash(p.y+.125f,.078f)*Mathf.Clamp01(p.z*4);
                 float shadow=Wash(p.y-.23f,.145f)*(fungus||hood||armored||jelly?.45f:.05f)+.19f*Wash(p.y+.418f,.1f);
-                return Color.Lerp(Color.Lerp(c,Ink,shadow),C(0xff7b79),blush*.69f);
+                return Color.Lerp(Color.Lerp(c,Ink,shadow),C(0xff7b79),blush*.31f);
             });
             if(Has("pumpkin"))for(int i=0;i<8;i++){
                 float a=i*Mathf.PI/4;
@@ -92,7 +92,18 @@ namespace SpellDuel
                 b.Oval(eye+V(.024f,-.024f,.049f),V(.011f,.013f,.008f),Cream,8);
                 b.Oval(eye+V(-.017f,.043f,.042f),V(.026f,.031f,.011f),Color.white,8);
                 b.Oval(eye+V(.018f,-.053f,.039f),V(.023f,.013f,.012f),hood||armored?Cream:accent,8);
-                if(!fungus&&!spirit&&!jelly)b.Oval(eye+V(s*.014f,.131f,-.013f),V(.124f,.031f,.038f),armored?accent:Ink,10,21*s,18*s);
+                if(!fungus&&!spirit&&!jelly)
+                {
+                    b.Sweep(eye+V(-.097f*s,.071f,.023f),eye+V(.009f*s,.125f,.039f),eye+V(.142f*s,.168f,-.088f),
+                        .014f,.056f,0,armored?accent:Ink,.74f);
+                    if(!armored&&!hood)
+                    {
+                        b.Oval(eye+V(0,-.04f,.042f),V(.061f,.056f,.014f),accent,16,0,13*s);
+                        b.Oval(eye+V(0,-.012f,.051f),V(.029f,.052f,.009f),Ink,14,0,s*14);
+                        b.Oval(eye+V(-.028f,.028f,.056f),V(.016f,.017f,.006f),Cream,10);
+                    }
+                }
+                b.Ramp(eyeBase,.75f);
                 if(!armored&&!hood)
                     for(int i=0;i<2;i++)b.Oval(V(s*(.276f+i*.032f),-.139f+i*.012f,.36f-.019f*i),V(.008f,.014f,.008f),C(0xffcdb1),8,17*s,35*s);
                 if(beast||Has("bat")||horns)

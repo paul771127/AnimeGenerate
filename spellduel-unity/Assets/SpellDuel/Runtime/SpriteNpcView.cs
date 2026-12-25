@@ -87,8 +87,10 @@ namespace SpellDuel
             bool hood=p.accessory=="hood"||id=="erin",hat=hood||id=="haido";
             var skin=id=="oldsmith_shade"?C(0x91d4ff):id=="gearmerchant"?C(0xffad44):DollPeople.Peach;
             figure=Node(transform,"Figure",Vector3.zero);
-            figure.localScale=Vector3.one*(child?.597f:.751f);
-            face=Node(figure,"Head",V(0,1.663f,0));
+            figure.localScale=V(.633f,.913f,.699f)*(child?.76f:1f);
+            face=Node(figure,"Head",V(0,child?1.623f:1.596f,0));
+            face.localScale=V(.598f,.485f,.549f)*(child?1.22f:1f);
+            Part(figure,id+" neckline",b=>b.Turn(V(0,1.329f,0),.91f,skin,16,-.067f,.12f,.14f,.118f));
             Part(face,id+" head",b=>{
                 DollPeople.Face(b,p.hair,skin,old||id=="foreman");
                 if(p.accessory!="automaton")DollPeople.Hair(b,p.hair,hat,p.accessory=="elf"||id=="erin"||id=="jungle_guardian");

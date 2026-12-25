@@ -143,6 +143,33 @@ namespace SpellDuel
         }
         // Deformations are local to a single primitive and baked once into the cached mesh.
         internal int Mark => v.Count;
+        // Opaque mesh alpha selects the skin, hair, or ink lighting ramp.
+        internal void Ramp(int start,float key)
+        {
+            for(int i=start;i<colors.Count;i++){
+                var c=colors[i]; c.a=key; colors[i]=c;
+            }
+        }
+        // A continuous convex eyelid patch, curved to the forehead and cheek.
+        internal void Lid(int side,float w,float h,float lift,float depth,Color c)
+        {
+            const int n=26;
+            int center=v.Count;
+            Vector3 Eye(float x,float y) {
+                float u=.184f+x;
+                return V(side*u,y+lift+.119f*x,.423f-.965f*u*u+.004f*y+depth);
+            }
+            v.Add(Eye(0,0));colors.Add(c);
+            for(int j=0;j<n;j++) {
+                float a=j*2*Mathf.PI/n;
+                float x=Mathf.Cos(a);
+                float y=Mathf.Sin(a);
+                v.Add(Eye(w*x,h*y*(y>0?.91f:1.03f)*(1-.22f*x*x)));
+                colors.Add(c);
+                int one=center+1+j,two=center+1+(j+1)%n;
+                if(side>0)Tri(center,one,two);else Tri(center,two,one);
+            }
+        }
         internal void Sculpt(int start,Func<Vector3,Vector3> warp)
         {
             for(int i=start;i<v.Count;i++)v[i]=warp(v[i]);
@@ -170,16 +197,16 @@ namespace SpellDuel
                 var dir=(u*(m-a)+t*(tip-m)).normalized;
                 var side=Vector3.Cross(dir,Vector3.forward).normalized;
                 var front=Vector3.Cross(side,dir);
-                float r=radius*(.53f*u+3.04f*t*u);
+                float r=radius*(.47f*u+3.19f*t*u*u+.79f*t*u);
                 int start=v.Count;
                 for(int i=0;i<(j<10?n:1);i++)
                 {
                     float q=2*Mathf.PI*i/n,x=Mathf.Cos(q),z=-Mathf.Sin(q);
-                    float lobe=.79f+.07f*Mathf.Cos(7*x+phase);
+                    float lobe=.50f+.11f*Mathf.Cos(4*x+phase);
                     v.Add(p+r*(x*side+z*lobe*front));
-                    float streak=Wash(t-.45f-.04f*x-.045f*phase,.106f);
-                    float shine=(.18f+.48f*streak)*Mathf.Max(0,z)*(.72f+.28f*Mathf.Cos(8*x+phase));
-                    var baseTint=Color.Lerp(c,Ink,.25f*x*x+.23f*t*t);
+                    float streak=Wash(t-.439f-.081f*x-.045f*phase,.064f);
+                    float shine=(.021f+.18f*streak)*Mathf.Max(0,z)*(.72f+.28f*Mathf.Cos(8*x+phase));
+                    var baseTint=Color.Lerp(c,Ink,.12f*x*x+.14f*t*t);
                     colors.Add(Color.Lerp(baseTint,glow,shine));
                 }
                 if(prev>=0)Join(prev,start,n);

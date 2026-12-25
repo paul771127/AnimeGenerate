@@ -15,15 +15,17 @@ namespace SpellDuel
         {
             string id=advancedId??classId;
             var outfit=PlayerClassArt.Design(id);
-            var fabric=Color.Lerp(outfit.Main,DollMesh.Cream,.075f);
+            var fabric=id=="swordsman"?C(0x29438f):id=="mage"?C(0x54318b):outfit.Main;
             var edging=Color.Lerp(outfit.Accent,DollMesh.Gold,.36f);
             var dark=outfit.Sub;
             bool armored=id=="swordsman"||id=="paladin"||id=="marksman";
             bool robe=outfit.AnimationHem>.15f;
-            var plate=id=="paladin"?DollMesh.Cream:C(0xb1cce8);
-            body.localScale=Vector3.one*.76f;
+            var plate=id=="paladin"?DollMesh.Cream:C(0xd8d9ec);
+            body.localScale=V(.612f,.908f,.683f);
+            head.localScale=V(.557f,.466f,.539f);
             neck.localPosition=V(0,.565f,0);
-            head.localPosition=V(0,.367f,.022f);
+            head.localPosition=V(0,.266f,.019f);
+            DollMesh.Part(neck,"Neckline",b=>b.Turn(Vector3.zero,.91f,DollPeople.Peach,20,-.098f,.115f,.06f,.096f,.193f,.121f));
             head.localRotation=Quaternion.Euler(1,0,-2);
             DollMesh.Part(head,"Hero face",b=>DollPeople.Face(b,DollPeople.Chestnut,DollPeople.Peach));
             dollEyes=Node(head,"Blink",V(0,-.073f,0));
@@ -83,7 +85,14 @@ namespace SpellDuel
                     b.Turn(Vector3.zero,1,edging,12,-.145f,.116f,-.133f,.117f);
                 });
                 DollMesh.Part(s<0?handL:handR,"Glove "+s,b=>{
-                    b.Oval(V(0,-.044f,0),V(.105f,.115f,.102f),Hide);
+                    b.Oval(V(0,-.036f,0),V(.091f,.095f,.091f),Hide);
+                    for(int finger=0;finger<4;finger++)
+                    {
+                        float z=.058f-.039f*finger;
+                        var leather=Color.Lerp(Hide,Ink,.16f*finger);
+                        b.Sweep(V(.036f*s,-.047f,z),V(.085f*s,-.138f,z),V(-.037f*s,-.118f,z),
+                            .031f,.041f,.023f,leather,.82f,6,8);
+                    }
                     b.Oval(V(-s*.083f,-.026f,.034f),V(.054f,.083f,.054f),Hide,10);
                 });
                 DollMesh.Part(s<0?hipL:hipR,id+" breeches",b=>b.Oval(V(0,-.191f,0),V(.127f,.286f,.138f),dark));
