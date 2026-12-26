@@ -9,19 +9,21 @@ Shader "SpellDuel/Enamel"
     SubShader
     {
         Tags { "RenderType"="Opaque" "Queue"="Geometry" }
+        // 全部用 float：half（min precision）在 Cel 這一段會讓 FXC 編譯器當掉（Invalid Bytecode: Incompatible min precision type），
+        // 手機上（metal、gles3）整個 shader 編譯失敗、退回灰色的 Diffuse（使用者回報主角全變灰色）
         CGINCLUDE
         #include "UnityCG.cginc"
-        struct InputVertex { float4 p:POSITION; float3 n:NORMAL; half4 paint:COLOR; };
-        struct Stroke { float4 p:SV_POSITION; half3 n:TEXCOORD0; half4 paint:TEXCOORD1; };
-        half4 _Color, _Glow;
+        struct InputVertex { float4 p:POSITION; float3 n:NORMAL; float4 paint:COLOR; };
+        struct Stroke { float4 p:SV_POSITION; float3 n:TEXCOORD0; float4 paint:TEXCOORD1; };
+        float4 _Color, _Glow;
         float _Line;
-        half4 Finish(half3 c)
+        float4 Finish(float3 c)
         {
             c=c*_Color.rgb+_Glow.rgb*_Glow.a;
             #ifndef UNITY_COLORSPACE_GAMMA
                 c=GammaToLinearSpace(c);
             #endif
-            return half4(c,1);
+            return float4(c,1);
         }
         Stroke BaseVertex(InputVertex v)
         {
@@ -40,29 +42,29 @@ Shader "SpellDuel/Enamel"
             #pragma vertex BaseVertex
             #pragma fragment Cel
             #pragma target 3.0
-            half4 Cel(Stroke i):SV_Target
+            float4 Cel(Stroke i):SV_Target
             {
-                half3 n=normalize(i.n);
-                half3 key=normalize(half3(-.42,.83,-.72));
-                half d=dot(n,key);
-                half3 baseInk=i.paint.rgb;
+                float3 n=normalize(i.n);
+                float3 key=normalize(float3(-.42,.83,-.72));
+                float d=dot(n,key);
+                float3 baseInk=i.paint.rgb;
                 // Small derivative band keeps the painted shadow edge stable during motion.
-                half w=clamp(fwidth(d)*.55,.003,.04);
-                half3 dark=half3(.51,.43,.62), mid=half3(.745,.675,.845);
-                half3 result;
+                float w=clamp(fwidth(d)*.55,.003,.04);
+                float3 dark=float3(.51,.43,.62), mid=float3(.745,.675,.845);
+                float3 result;
                 if(i.paint.a<.375)
-                    result=baseInk*lerp(half3(.92,.717,.723),half3(1.015,1.015,1.02),smoothstep(-.16-w,-.16+w,d));
+                    result=baseInk*lerp(float3(.92,.717,.723),float3(1.015,1.015,1.02),smoothstep(-.16-w,-.16+w,d));
                 else if(i.paint.a<.625)
-                    result=baseInk*lerp(lerp(dark,mid,step(-.17,d)),half3(1.12,1.075,1.055),step(.32,d));
+                    result=baseInk*lerp(lerp(dark,mid,step(-.17,d)),float3(1.12,1.075,1.055),step(.32,d));
                 else if(i.paint.a<.875)
                     result=baseInk; // Hand-painted iris, eyelid, lip and glints.
                 else
                 {
-                    half3 shade=lerp(dark,mid,smoothstep(-.34-w,-.34+w,d));
-                    shade=lerp(shade,half3(1.055,1.018,1.015),smoothstep(.17-w,.17+w,d));
+                    float3 shade=lerp(dark,mid,smoothstep(-.34-w,-.34+w,d));
+                    shade=lerp(shade,float3(1.055,1.018,1.015),smoothstep(.17-w,.17+w,d));
                     result=baseInk*shade;
-                    half highlight=step(.79,baseInk.r)*step(.57,baseInk.g)*step(.994,dot(n,normalize(key+half3(0,0,-1))));
-                    result=lerp(result,half3(1,.976,.88),highlight*.23);
+                    float highlight=step(.79,baseInk.r)*step(.57,baseInk.g)*step(.994,dot(n,normalize(key+float3(0,0,-1))));
+                    result=lerp(result,float3(1,.976,.88),highlight*.23);
                 }
                 return Finish(result);
             }
@@ -89,10 +91,10 @@ Shader "SpellDuel/Enamel"
                     o.p.xy+=o.n.xy*aspect*clipWidth*_Line;
                 return o;
             }
-            half4 Ink(Stroke i):SV_Target
+            float4 Ink(Stroke i):SV_Target
             {
                 clip(abs(i.paint.a-.75)-.09);
-                return Finish(half3(.082,.049,.133)+i.paint.rgb*.112);
+                return Finish(float3(.082,.049,.133)+i.paint.rgb*.112);
             }
             ENDCG
         }
