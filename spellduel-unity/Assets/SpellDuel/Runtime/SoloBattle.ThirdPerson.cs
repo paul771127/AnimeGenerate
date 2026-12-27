@@ -21,11 +21,11 @@ namespace SpellDuel
         float tpLift; System.Func<bool> tpNpcHook;
         /// <summary>第三人稱主角的大小（使用者要求縮成 70%；只縮外觀，判定不變）</summary>
         /// <summary>
-        /// 主角的大小＝真人的身高（CharacterRig.DrivePhone 照站姿高度等比例縮放，頭跟手機一樣高）。
-        /// 使用者：視角高度要跟角色一樣、敵人和招式不能飄在半空 → 不再把世界抬高／降低，改成角色跟真人一樣高、腳踩在真實地板上；
-        /// 玩家左右移動、蹲下、跳躍，角色也跟著做（DrivePhone：連線時隊友的分身用的同一套）。以前是固定 0.49。
+        /// 主角的大小（使用者：70% 再縮 70%；曾經改成真人大小，使用者要求調回來、不要放大）。
+        /// 鏡頭＝手機真正的高度，不平移世界（抬高會讓敵人、招式飄在真實地板上方）。
+        /// 玩家左右移動、蹲下、跳躍，角色照比例跟著做（CharacterRig.DrivePhone：手機高度照 HeroScale 換算）。
         /// </summary>
-        float HeroScale => Mathf.Clamp((standH > 0.8f ? standH : 1.45f) / 1.57f, 0.6f, 1.3f);
+        public const float HeroScale = 0.49f;
         /// <summary>第三人稱的準心在畫面高度的哪裡（從上往下的比例）：比正中間高一點，不會對到角色的頭</summary>
         public const float TpAimY = 0.34f;
         static bool tpAimNow;
@@ -49,7 +49,7 @@ namespace SpellDuel
         {
             tpAimNow = TpOn;
             if (tpNpcHook == null) tpNpcHook = () => this && TpOn;
-            SpriteNpcView.ThirdPersonOn = null;   // 主角已經是真人大小：NPC 不用再跟著縮小
+            SpriteNpcView.ThirdPersonOn = tpNpcHook;   // 場上 NPC 依鏡頭模式調整大小
             if (!TpOn)
             {
                 if (tpLifted && area != null) { ShiftWorld(WorldFrame.DirFromWorld(Vector3.up) * tpLift); me.head.y -= tpLift; }   // 中途關掉：世界升回來
@@ -177,9 +177,12 @@ namespace SpellDuel
             var heroFwd = WorldFrame.DirFromWorld(HeroFacing); heroFwd.y = 0f;
             if (heroFwd.sqrMagnitude < 1e-4f) heroFwd = Vector3.forward;
             heroFwd.Normalize();
-            var heroPhone = WorldFrame.FromWorld(Me.Feet) + heroFwd * CharacterRig.PhoneReach;
-            heroPhone.y = cam.transform.position.y;
-            selfRig.DrivePhone(heroPhone, Quaternion.LookRotation(heroFwd, Vector3.up), standH, CrouchH, false, heroPhone);
+            // 角色維持 HeroScale 的大小：手機的高度、站姿／蹲姿高度都照比例縮小再交給 DrivePhone（站直＝角色站直，蹲多深、跳多高照比例）
+            float realStand = standH > 0.8f ? standH : 1.45f, heroK = CharacterRig.DriveEye * HeroScale / realStand;
+            float floorY = WorldFrame.Marker.position.y;
+            var heroPhone = WorldFrame.FromWorld(Me.Feet) + heroFwd * CharacterRig.PhoneReach;   // DrivePhone 會把腳放在手機後方 PhoneReach：先加回來，腳才剛好在角色的位置
+            heroPhone.y = floorY + (cam.transform.position.y - floorY) * heroK;
+            selfRig.DrivePhone(heroPhone, Quaternion.LookRotation(heroFwd, Vector3.up), realStand * heroK, (CrouchH > 0f ? CrouchH : realStand * 0.62f) * heroK, false, heroPhone);
             selfRig.SetDead(!Me.Alive);
             selfRig.Charge = Me.Alive && Me.charging != null ? Mathf.Clamp01((battle.now - Me.chargeStart) / Mathf.Max(0.3f, Me.charging.charge)) : 0f;
             selfRig.Guarding = Me.Alive && Me.crouching;

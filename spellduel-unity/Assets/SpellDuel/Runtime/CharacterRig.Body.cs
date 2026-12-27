@@ -16,7 +16,9 @@ namespace SpellDuel
     {
         /// <summary>角色站直時眼睛離地的高度（未縮放，公尺）；第一次驅動時量頭的位置（各角色頭身比不同）</summary>
         float rigEye = -1f;
-        float RigEyeHeight => rigEye > 0f ? rigEye : 1.57f;
+        float RigEyeHeight => rigEye > 0f ? rigEye : DriveEye;
+        /// <summary>角色站直時眼睛的高度（預設值；實際值第一次驅動時量）</summary>
+        public const float DriveEye = 1.57f;
         /// <summary>手機拿在眼睛前方多遠（公尺）</summary>
         public const float PhoneReach = 0.3f;
         const float ThighLen = 0.42f, ShinLen = 0.43f;
@@ -48,7 +50,7 @@ namespace SpellDuel
             smGesture = gestureHand && gesture ? Vector3.Lerp(smGesture, gestureAt, aPhone) : gestureAt;
             phone = smPhone; rot = smRot;
             phonePos = phone; phoneRot = rot; gesture = gestureHand; gesturePos = smGesture;
-            if (stand > 0.6f && stand < 2.3f) standH = stand;
+            if (stand > 0.45f && stand < 2.3f) standH = stand;   // 0.45：第三人稱的小主角（SoloBattle.ThirdPerson.cs，站姿高度照比例縮小）
             crouchH = crouch > 0.2f && crouch < standH - 0.1f ? crouch : standH * 0.62f;
             if (rigEye < 0f) rigEye = Mathf.Clamp(transform.InverseTransformPoint(head.position).y + 0.013f, 1.3f, 1.8f);
             phoneLast = Time.time; phoneDriven = true;
@@ -56,7 +58,7 @@ namespace SpellDuel
             // 腳在眼睛正下方，眼睛在手機後方 PhoneReach
             var fwd = rot * Vector3.forward; fwd.y = 0f;
             fwd = fwd.sqrMagnitude > 1e-4f ? fwd.normalized : transform.forward;
-            float s = Mathf.Clamp(standH / RigEyeHeight, 0.6f, 1.3f);
+            float s = Mathf.Clamp(standH / RigEyeHeight, 0.4f, 1.3f);
             transform.localScale = Vector3.one * s;
             var feet = phone - fwd * PhoneReach; feet.y = WorldFrame.Marker.position.y;   // 站在世界的地面上（世界原點在地板上；AR 座標的 y=0 不是地板）
             // 身體：目標移動超過 4cm 才換目標（手的小晃動不帶動整個人），再慢慢走過去
