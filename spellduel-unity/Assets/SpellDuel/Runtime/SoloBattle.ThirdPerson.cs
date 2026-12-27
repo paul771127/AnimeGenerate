@@ -25,7 +25,7 @@ namespace SpellDuel
         /// 鏡頭＝手機真正的高度，不平移世界（抬高會讓敵人、招式飄在真實地板上方）。
         /// 玩家左右移動、蹲下、跳躍，角色照比例跟著做（CharacterRig.DrivePhone：手機高度照 HeroScale 換算）。
         /// </summary>
-        public const float HeroScale = 0.49f;
+        public const float HeroScale = 0.76f;   // 使用者：鏡頭比角色的頭高太多 → 角色放大到約 1.2m（0.49 → 0.76），鏡頭只比頭高 20 公分左右；敵人留在真實地板上
         /// <summary>第三人稱的準心在畫面高度的哪裡（從上往下的比例）：比正中間高一點，不會對到角色的頭</summary>
         public const float TpAimY = 0.34f;
         static bool tpAimNow;
