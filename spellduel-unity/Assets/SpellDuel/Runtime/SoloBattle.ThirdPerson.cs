@@ -20,7 +20,12 @@ namespace SpellDuel
         public const float ThirdPersonDist = 1.0f /* 使用者：在角色正後方約 1 公尺就行；之前： 使用者：鏡頭離角色太遠，再靠近 2m（3.5 → 1.5） */, ThirdPersonSide = 0f /* 使用者：角色放在畫面正中間 */, HeroCamHeight = 0.85f /* 使用者：視角高度應該跟角色一樣（角色約 0.83m 高）→ 手機比這高就把世界往上抬；之前： 使用者：目的是看清楚腳下有沒有踩到紅圈，鏡頭不用拉高 → 不再把世界往下降，鏡頭＝手機真正的高度（約 1.4m，比角色頭頂高一點） */, MaxLift = 3.3f, MaxRaise = 1.2f;   // 使用者：至少比頭頂上方半顆頭再高 1m；之後再高 1m；之後「稍微降低些」（3.9 → 3.4）；再降 0.5m（3.4 → 2.9）
         float tpLift; System.Func<bool> tpNpcHook;
         /// <summary>第三人稱主角的大小（使用者要求縮成 70%；只縮外觀，判定不變）</summary>
-        public const float HeroScale = 0.49f;   // 使用者：70% 再縮 70%
+        /// <summary>
+        /// 主角的大小＝真人的身高（CharacterRig.DrivePhone 照站姿高度等比例縮放，頭跟手機一樣高）。
+        /// 使用者：視角高度要跟角色一樣、敵人和招式不能飄在半空 → 不再把世界抬高／降低，改成角色跟真人一樣高、腳踩在真實地板上；
+        /// 玩家左右移動、蹲下、跳躍，角色也跟著做（DrivePhone：連線時隊友的分身用的同一套）。以前是固定 0.49。
+        /// </summary>
+        float HeroScale => Mathf.Clamp((standH > 0.8f ? standH : 1.45f) / 1.57f, 0.6f, 1.3f);
         /// <summary>第三人稱的準心在畫面高度的哪裡（從上往下的比例）：比正中間高一點，不會對到角色的頭</summary>
         public const float TpAimY = 0.34f;
         static bool tpAimNow;
@@ -44,7 +49,7 @@ namespace SpellDuel
         {
             tpAimNow = TpOn;
             if (tpNpcHook == null) tpNpcHook = () => this && TpOn;
-            SpriteNpcView.ThirdPersonOn = tpNpcHook;   // 場上 NPC 依鏡頭模式調整大小
+            SpriteNpcView.ThirdPersonOn = null;   // 主角已經是真人大小：NPC 不用再跟著縮小
             if (!TpOn)
             {
                 if (tpLifted && area != null) { ShiftWorld(WorldFrame.DirFromWorld(Vector3.up) * tpLift); me.head.y -= tpLift; }   // 中途關掉：世界升回來
@@ -54,7 +59,7 @@ namespace SpellDuel
             if (!tpLifted)
             {
                 float stand = standH > 0.8f ? standH : me.head.y;   // 站著時手機的高度（校正過就用校正值）
-                tpLift = Mathf.Clamp(HeroCamHeight - stand, -MaxRaise, MaxLift);   // 負的＝世界往上抬（鏡頭降到角色的高度）
+                tpLift = 0f;   // 不再平移世界（抬高會讓敵人、招式飄在真實地板上方）；鏡頭＝手機＝角色眼睛的高度
                 if (Mathf.Abs(tpLift) > 0.01f) ShiftWorld(WorldFrame.DirFromWorld(Vector3.down) * tpLift);
                 tpLifted = true;   // 這一幀的位置是平移前算的，不用扣
             }
@@ -160,7 +165,6 @@ namespace SpellDuel
             {
                 selfRig = CharacterRig.Create(myClass, adv);
                 heroLastHp=-1f;
-                selfRig.transform.localScale = selfRig.transform.localScale * HeroScale;
             }
             selfRig.SyncOutfit(Progress.Char(myClass).equipped);
             bool charging=Me.Alive && Me.charging!=null;
@@ -169,8 +173,13 @@ namespace SpellDuel
             if(heroLastHp>=0 && Me.hp<heroLastHp-.5f && Me.Alive)selfRig.PlayHit();
             heroLastHp=Me.hp;
             selfRig.Airborne=Me.airborneUntil>battle.now;
-            selfRig.SetPose(WorldFrame.FromWorld(Me.Feet), WorldFrame.DirFromWorld(HeroFacing));
-            selfRig.MoveSpeed = speed;
+            // 角色照著手機動：位置＝手機前方 ThirdPersonDist 的那一點、高度＝手機真正的高度（蹲下就蹲、跳起來就跳），面向＝準心／手機的方向
+            var heroFwd = WorldFrame.DirFromWorld(HeroFacing); heroFwd.y = 0f;
+            if (heroFwd.sqrMagnitude < 1e-4f) heroFwd = Vector3.forward;
+            heroFwd.Normalize();
+            var heroPhone = WorldFrame.FromWorld(Me.Feet) + heroFwd * CharacterRig.PhoneReach;
+            heroPhone.y = cam.transform.position.y;
+            selfRig.DrivePhone(heroPhone, Quaternion.LookRotation(heroFwd, Vector3.up), standH, CrouchH, false, heroPhone);
             selfRig.SetDead(!Me.Alive);
             selfRig.Charge = Me.Alive && Me.charging != null ? Mathf.Clamp01((battle.now - Me.chargeStart) / Mathf.Max(0.3f, Me.charging.charge)) : 0f;
             selfRig.Guarding = Me.Alive && Me.crouching;
