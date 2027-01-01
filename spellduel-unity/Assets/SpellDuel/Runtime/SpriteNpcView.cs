@@ -43,7 +43,7 @@ namespace SpellDuel
         };
         public float MoveSpeed;
         public static System.Func<bool> ThirdPersonOn;
-        public const float TpScale=.37f;   // 跟著主角的大小（主角 0.49 → 0.76）
+        public const float TpScale=.62f;   // 跟著主角的大小（主角 0.49 → 0.76）
         public static bool HasArt(string id)=>id!=null&&people.ContainsKey(id);
         public static string KeyFor(string npcId, string name)
         {
