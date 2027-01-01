@@ -17,7 +17,7 @@ namespace SpellDuel
         /// 角色在手機前方幾公尺；往左偏多少（越肩：角色在畫面偏左，正前方近身的敵人從右肩旁邊看得到）；
         /// 攝影機高度＝約 2.9m（使用者要求：頭頂上方半顆頭再高 1m）→ 世界往下降「這個高度 − 手機站著的高度」
         /// </summary>
-        public const float ThirdPersonDist = 1.0f /* 使用者：人物離攝影機要盡可能近（轉鏡頭時才不會甩很遠）；之前 2.4： 參考畫面的追尾視角；之前 2.2： 使用者：角色放大後遮住大部分視野 → 拉遠到 2.2m（畫面上的大小約等於之前小角色在 1.5m 時）；之前 1.0： 使用者：在角色正後方約 1 公尺就行；之前： 使用者：鏡頭離角色太遠，再靠近 2m（3.5 → 1.5） */, ThirdPersonSide = 0.2f /* 越肩視角：角色往左 0.2m，只佔畫面左半邊，準心和右半邊不被擋住；之前 0（ 使用者：角色放在畫面正中間 */, HeroCamHeight = 0.85f /* 使用者：視角高度應該跟角色一樣（角色約 0.83m 高）→ 手機比這高就把世界往上抬；之前： 使用者：目的是看清楚腳下有沒有踩到紅圈，鏡頭不用拉高 → 不再把世界往下降，鏡頭＝手機真正的高度（約 1.4m，比角色頭頂高一點） */, MaxLift = 3.3f, MaxRaise = 1.2f;   // 使用者：至少比頭頂上方半顆頭再高 1m；之後再高 1m；之後「稍微降低些」（3.9 → 3.4）；再降 0.5m（3.4 → 2.9）
+        public const float ThirdPersonDist = 1.0f /* 使用者：人物離攝影機要盡可能近（轉鏡頭時才不會甩很遠）；之前 2.4： 參考畫面的追尾視角；之前 2.2： 使用者：角色放大後遮住大部分視野 → 拉遠到 2.2m（畫面上的大小約等於之前小角色在 1.5m 時）；之前 1.0： 使用者：在角色正後方約 1 公尺就行；之前： 使用者：鏡頭離角色太遠，再靠近 2m（3.5 → 1.5） */, ThirdPersonSide = 0f /* 使用者：角色移回正中間（改成半透明避免擋視線）；曾經往左 0.2m 的越肩視角；最早也是 0（ 使用者：角色放在畫面正中間 */, HeroCamHeight = 0.85f /* 使用者：視角高度應該跟角色一樣（角色約 0.83m 高）→ 手機比這高就把世界往上抬；之前： 使用者：目的是看清楚腳下有沒有踩到紅圈，鏡頭不用拉高 → 不再把世界往下降，鏡頭＝手機真正的高度（約 1.4m，比角色頭頂高一點） */, MaxLift = 3.3f, MaxRaise = 1.2f;   // 使用者：至少比頭頂上方半顆頭再高 1m；之後再高 1m；之後「稍微降低些」（3.9 → 3.4）；再降 0.5m（3.4 → 2.9）
         float tpLift; System.Func<bool> tpNpcHook;
         /// <summary>第三人稱主角的大小（使用者要求縮成 70%；只縮外觀，判定不變）</summary>
         /// <summary>
@@ -143,12 +143,56 @@ namespace SpellDuel
         /// <summary>角色現在要面對的方向（場地座標）：剛攻擊過＝準心的方向，否則＝手機面向</summary>
         Vector3 HeroFacing => Time.time < heroFaceUntil ? heroFaceDir : Fighter.Flat(Me.forward);
 
+        // ---------------------------------------------------------------- 半透明的主角、腳底的判定圈
+        /// <summary>主角的透明程度（0＝不透明、0.5＝一半的點看得穿）：使用者要求角色半透明，避免遮擋視線</summary>
+        public const float HeroSee = 0.5f;
+        GameObject heroRing; float heroSeeAt; MaterialPropertyBlock heroSeeBlock;
+        static Material heroRingMat;
+
+        /// <summary>
+        /// 使用者要求：腳底要有「會被擊中的判定範圍」的綠圈。判定用的是角色的位置（Me.Feet）和身體半徑（bodyRadius），
+        /// 圈就畫在那裡（模型會慢一點點跟上，圈才是真正的判定位置）。
+        /// </summary>
+        void UpdateHeroMarks(bool show)
+        {
+            if (!show) { if (heroRing) { Destroy(heroRing); heroRing = null; } return; }
+            if (!heroRing)
+            {
+                heroRing = new GameObject("Hero hit ring");
+                var lr = heroRing.AddComponent<LineRenderer>();
+                if (!heroRingMat) heroRingMat = new Material(Shader.Find("Sprites/Default")) { name = "Hero hit ring" };
+                lr.sharedMaterial = heroRingMat; lr.useWorldSpace = false; lr.loop = true;
+                lr.startColor = lr.endColor = new Color(0.3f, 1f, 0.45f, 0.95f);
+                lr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; lr.receiveShadows = false;
+                const int n = 40; lr.positionCount = n;
+                for (int i = 0; i < n; i++) { float a = i * Mathf.PI * 2f / n; lr.SetPosition(i, new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a))); }
+            }
+            float r = Mathf.Max(0.2f, Me.bodyRadius);
+            var ring = heroRing.GetComponent<LineRenderer>();
+            ring.startWidth = ring.endWidth = 0.035f;
+            heroRing.transform.position = WorldFrame.FromWorld(new Vector3(Me.Feet.x, 0.03f, Me.Feet.z));
+            heroRing.transform.localScale = new Vector3(r, 1f, r);
+            // 半透明：每 0.5 秒把主角身上所有零件（含剛換上的裝備）設一次
+            if (selfRig && Time.time >= heroSeeAt)
+            {
+                heroSeeAt = Time.time + 0.5f;
+                if (heroSeeBlock == null) heroSeeBlock = new MaterialPropertyBlock();
+                foreach (var rd in selfRig.GetComponentsInChildren<Renderer>(true))
+                {
+                    rd.GetPropertyBlock(heroSeeBlock);
+                    heroSeeBlock.SetFloat("_See", HeroSee);
+                    rd.SetPropertyBlock(heroSeeBlock);
+                }
+            }
+        }
+
         /// <summary>每幀：主角的 3D 模型跟著位置、面向、動作與即時裝備</summary>
         bool heroWasCharging; float heroLastHp = -1f;
         void UpdateSelfRig()
         {
             bool show = TpOn && Me != null;
             UpdateTpOcclusion(show);   // 場景擋住主角：變半透明（SoloBattle.TpOcclusion.cs）
+            UpdateHeroMarks(show);   // 主角半透明、腳底的判定綠圈
             if (!show)
             {
                 if (selfRig) { Destroy(selfRig.gameObject); selfRig = null; }

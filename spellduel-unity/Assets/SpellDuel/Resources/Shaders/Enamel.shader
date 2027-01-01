@@ -5,6 +5,7 @@ Shader "SpellDuel/Enamel"
         _Color ("Tint",Color) = (1,1,1,1)
         _Glow ("Reaction",Color) = (0,0,0,0)
         _Line ("Ink width",Range(0,2)) = 1
+        _See ("See-through (0 solid, 0.5 half, 0.75 mostly clear)",Range(0,1)) = 0
     }
     SubShader
     {
@@ -16,7 +17,14 @@ Shader "SpellDuel/Enamel"
         struct InputVertex { float4 p:POSITION; float3 n:NORMAL; float4 paint:COLOR; };
         struct Stroke { float4 p:SV_POSITION; float3 n:TEXCOORD0; float4 paint:TEXCOORD1; };
         float4 _Color, _Glow;
-        float _Line;
+        float _Line, _See;
+        // 半透明（第三人稱的主角，避免擋住視線）：不用混色，照螢幕像素交錯丟掉一部分點（4 階），不透明的排序、描邊都照舊
+        void SeeThrough(float4 pixel)
+        {
+            float2 q=floor(pixel.xy);
+            float t=frac(q.x*.5+q.y*.75);   // 0、.25、.5、.75 交錯
+            clip(t-_See+.001);
+        }
         float4 Finish(float3 c)
         {
             c=c*_Color.rgb+_Glow.rgb*_Glow.a;
@@ -44,6 +52,7 @@ Shader "SpellDuel/Enamel"
             #pragma target 3.0
             float4 Cel(Stroke i):SV_Target
             {
+                SeeThrough(i.p);
                 float3 n=normalize(i.n);
                 float3 key=normalize(float3(-.42,.83,-.72));
                 float d=dot(n,key);
@@ -93,6 +102,7 @@ Shader "SpellDuel/Enamel"
             }
             float4 Ink(Stroke i):SV_Target
             {
+                SeeThrough(i.p);
                 clip(abs(i.paint.a-.75)-.09);
                 return Finish(float3(.082,.049,.133)+i.paint.rgb*.112);
             }
